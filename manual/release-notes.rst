@@ -17,6 +17,12 @@ more detail.
 12.4.3: not yet released
   - Enhancements
 
+    - The Windows installers now install to an unversioned directory (``qpdf`` rather than
+      ``qpdf x.y.z``) and uninstall any previous version first, so upgrading replaces the existing
+      installation instead of installing alongside it, and a ``PATH`` entry for qpdf's ``bin``
+      directory remains valid across upgrades. Installations of earlier versions are not detected
+      and must be uninstalled separately. To keep multiple versions, use the zip distribution.
+
     - Honor the ``SOURCE_DATE_EPOCH`` environment variable. When it is set, qpdf uses it in place
       of the current time and generates a deterministic ID for unencrypted output. See
       :ref:`source-date-epoch`.

@@ -326,6 +326,12 @@ endif()
 set(CPACK_RESOURCE_FILE_LICENSE "${qpdf_SOURCE_DIR}/LICENSE.txt")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://qpdf.sourceforge.io/")
 set(CPACK_NSIS_MUI_ICON "${qpdf_SOURCE_DIR}/logo/qpdf.ico")
+# Windows installer: install to an unversioned directory under a single uninstall registry key,
+# and remove any previous version before installing, so upgrades replace the existing
+# installation instead of accumulating side by side and a PATH entry stays valid. See #1822.
+set(CPACK_PACKAGE_INSTALL_DIRECTORY "qpdf")
+set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "qpdf")
+set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
 
 if(ENABLE_COVERAGE)
   add_compile_options(--coverage -O0)
