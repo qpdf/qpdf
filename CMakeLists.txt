@@ -326,6 +326,28 @@ endif()
 set(CPACK_RESOURCE_FILE_LICENSE "${qpdf_SOURCE_DIR}/LICENSE.txt")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://qpdf.sourceforge.io/")
 set(CPACK_NSIS_MUI_ICON "${qpdf_SOURCE_DIR}/logo/qpdf.ico")
+if(CPACK_NSIS_MODIFY_PATH)
+  # The installer's PATH options page is skipped during a silent install (/S), so the PATH choice
+  # stays at its default of "do not add". Accept /ADD_TO_PATH=user or /ADD_TO_PATH=all on the
+  # command line to set it. This runs before the install section reads the options. See #1219 and
+  # #1822. Backslashes and quotes are escaped for CPack's generated config file.
+  set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS [=[
+  Push $CMDLINE
+  Push \"/ADD_TO_PATH=user\"
+  Call StrStr
+  Pop $0
+  StrCmp $0 \"\" +3
+    WriteINIStr \"$PLUGINSDIR\\NSIS.InstallOptions.ini\" \"Field 2\" \"State\" \"0\"
+    WriteINIStr \"$PLUGINSDIR\\NSIS.InstallOptions.ini\" \"Field 4\" \"State\" \"1\"
+  Push $CMDLINE
+  Push \"/ADD_TO_PATH=all\"
+  Call StrStr
+  Pop $0
+  StrCmp $0 \"\" +3
+    WriteINIStr \"$PLUGINSDIR\\NSIS.InstallOptions.ini\" \"Field 2\" \"State\" \"0\"
+    WriteINIStr \"$PLUGINSDIR\\NSIS.InstallOptions.ini\" \"Field 3\" \"State\" \"1\"
+]=])
+endif()
 
 if(ENABLE_COVERAGE)
   add_compile_options(--coverage -O0)
