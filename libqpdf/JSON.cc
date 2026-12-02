@@ -576,7 +576,8 @@ namespace
         JSONParser(InputSource& is, JSON::Reactor* reactor) :
             is(is),
             reactor(reactor),
-            p(buf)
+            p(buf),
+            input_start(reactor ? is.tell() : 0)
         {
         }
 
@@ -651,6 +652,7 @@ namespace
         char buf[16384];
         size_t bytes{0};
         char const* p;
+        qpdf_offset_t input_start;
         qpdf_offset_t u_count{0};
         unsigned long u_value{0};
         qpdf_offset_t offset{0};
@@ -814,6 +816,11 @@ JSONParser::getToken()
     while (true) {
         if (p == (buf + bytes)) {
             p = buf;
+            // A reactor can read an earlier inline stream from this same input while processing a
+            // token. Resume at the end of our buffer, including when this read checks for EOF.
+            if (reactor && bytes && is.tell() != input_start + offset) {
+                is.seek(input_start + offset, SEEK_SET);
+            }
             bytes = is.read(buf, sizeof(buf));
             if (bytes == 0) {
                 done = true;
