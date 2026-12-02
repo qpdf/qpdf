@@ -2593,6 +2593,7 @@ QPDFJob::handlePageSpecs(QPDF& pdf)
     int out_pageno = 0;
     auto& this_afdh = pdf.doc().acroform();
     std::set<QPDFObjGen> referenced_fields;
+    std::map<Input*, impl::AcroForm::PageCopies> page_copies;
     for (auto& selection: new_specs.empty() ? m->inputs.selections : new_specs) {
         auto& input = selection.input();
         if (input.cfis) {
@@ -2638,7 +2639,11 @@ QPDFJob::handlePageSpecs(QPDF& pdf)
                 }
                 try {
                     this_afdh.fixCopiedAnnotations(
-                        new_page, to_copy.getObjectHandle(), other_afdh, &referenced_fields);
+                        new_page,
+                        to_copy.getObjectHandle(),
+                        other_afdh,
+                        &referenced_fields,
+                        other_afdh.hasAcroForm() ? &page_copies[&input] : nullptr);
                 } catch (std::exception& e) {
                     pdf.warn(
                         qpdf_e_damaged_pdf,
@@ -3002,13 +3007,14 @@ QPDFJob::doSplitPages(QPDF& pdf)
         outpdf.doc().config(m->d_cfg);
         outpdf.emptyPDF();
         impl::AcroForm* out_afdh = afdh.hasAcroForm() ? &outpdf.doc().acroform() : nullptr;
+        impl::AcroForm::PageCopies page_copies;
         for (size_t pageno = first; pageno <= last; ++pageno) {
             QPDFObjectHandle page = pages.at(pageno - 1);
             outpdf.addPage(page, false);
             auto new_page = added_page(outpdf, page);
             if (out_afdh) {
                 try {
-                    out_afdh->fixCopiedAnnotations(new_page, page, afdh);
+                    out_afdh->fixCopiedAnnotations(new_page, page, afdh, nullptr, &page_copies);
                 } catch (std::exception& e) {
                     pdf.warn(
                         qpdf_e_damaged_pdf,
