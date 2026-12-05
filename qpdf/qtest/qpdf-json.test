@@ -220,6 +220,15 @@ $td->runtest("check update in unresolved object stream",
              {$td->FILE => "a.pdf"},
              {$td->FILE => "update-in-unresolved-objstm-updated.pdf"});
 
+# Updating object 7 installs a data provider that reads from the JSON input. The reference to
+# object 5 then loads that object stream before the JSON parser has finished.
+$n_tests += 1;
+$td->runtest("read an inline object stream while applying a JSON update",
+             {$td->COMMAND => "qpdf update-in-unresolved-objstm.pdf" .
+                  " --update-from-json=update-inline-objstm.json --show-object=5"},
+             {$td->STRING => "<< /Font << /F1 6 0 R >> >>\n", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
 # Exercise object description
 $n_tests += 2;
 $td->runtest("json-input object description",
