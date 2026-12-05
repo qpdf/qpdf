@@ -15,7 +15,7 @@ more detail.
 .. x.y.z: not yet released
 
 12.4.3: not yet released
-  - Enhancements
+  - Installation Changes
 
     - The Windows installers now install to an unversioned directory (``qpdf`` rather than
       ``qpdf x.y.z``) and uninstall any previous version first, so upgrading replaces the existing
@@ -27,6 +27,8 @@ more detail.
       ``bin`` directory to the current user's or the system ``PATH``. This is mainly useful for
       silent installs (``/S``), such as those done by winget, which skip the page where this option
       is normally chosen and previously never modified ``PATH``.
+
+  - Enhancements
 
     - Honor the ``SOURCE_DATE_EPOCH`` environment variable. When it is set, qpdf uses it in place
       of the current time and generates a deterministic ID for unencrypted output. See
