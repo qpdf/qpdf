@@ -23,6 +23,11 @@ more detail.
       directory remains valid across upgrades. Installations of earlier versions are not detected
       and must be uninstalled separately. To keep multiple versions, use the zip distribution.
 
+    - The Windows installers accept ``/ADD_TO_PATH=user`` or ``/ADD_TO_PATH=all`` to add qpdf's
+      ``bin`` directory to the current user's or the system ``PATH``. This is mainly useful for
+      silent installs (``/S``), such as those done by winget, which skip the page where this option
+      is normally chosen and previously never modified ``PATH``.
+
     - Honor the ``SOURCE_DATE_EPOCH`` environment variable. When it is set, qpdf uses it in place
       of the current time and generates a deterministic ID for unencrypted output. See
       :ref:`source-date-epoch`.
