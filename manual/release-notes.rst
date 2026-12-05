@@ -23,6 +23,10 @@ more detail.
 
   - Bug fixes
 
+    - In JSON output, report ``none`` rather than ``RC4`` for ``streammethod`` and
+      ``stringmethod`` when a file with V 4 or later uses the ``/Identity`` crypt filter, matching
+      :qpdf:ref:`--show-encryption`.
+
     - Read 32-bit linearization hint offsets as unsigned
 
     - Bound shared object counts in linearization hint tables by the number of objects in the
