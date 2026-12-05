@@ -12,9 +12,11 @@ Prior to version 12, file :file:`ChangeLog` contained more detail.
 From version 12 onward, please consult version control history for
 more detail.
 
+.. cSpell:ignore substract qvhw
+
 .. x.y.z: not yet released
 
-12.4.3: not yet released
+12.4.3: December 5, 2026
   - Installation Changes
 
     - The Windows installers now install to an unversioned directory (``qpdf`` rather than
@@ -517,8 +519,6 @@ more detail.
 
     - There has been some refactoring of QPDFWriter including how object
       streams are written with some performance improvement.
-
-.. cSpell:ignore substract
 
 .. _r12-0-0:
 
