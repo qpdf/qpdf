@@ -112,7 +112,7 @@ my @encrypted_files =
       1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     );
 
-$n_tests += 8 + (2 * (@encrypted_files)) + (7 * (@encrypted_files - 6)) + 10;
+$n_tests += 8 + (2 * (@encrypted_files)) + (7 * (@encrypted_files - 6)) + 11;
 
 $td->runtest("encrypted file",
              {$td->COMMAND => "test_driver 2 encrypted-with-images.pdf"},
@@ -591,6 +591,12 @@ $td->runtest("show nontrivial EFF",
              {$td->COMMAND => "qpdf --show-encryption" .
                   " nontrivial-crypt-filter.pdf --password=asdfqwer"},
              {$td->FILE => "nontrivial-crypt-filter.out",
+                  $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("json nontrivial EFF",
+             {$td->COMMAND => "qpdf --json=2 --json-key=encrypt" .
+                  " nontrivial-crypt-filter.pdf --password=asdfqwer"},
+             {$td->FILE => "nontrivial-crypt-filter-json.out",
                   $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
