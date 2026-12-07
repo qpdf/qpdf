@@ -24,6 +24,15 @@ more detail.
       with a long chain of such object streams. The PDF specification forbids this for the object
       stream's ``/Length``. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
 
+    - Speed up removing unreferenced resources, which qpdf does by default when splitting pages or
+      selecting pages with :qpdf:ref:`--pages`, for pages that share a resources dictionary naming
+      many form XObjects. Only the form XObjects that a page draws, directly or through other form
+      XObjects, are examined now rather than all of the ones in its resources, so the time no
+      longer grows with the square of the number of pages. As a result, a form XObject that a page
+      does not draw no longer keeps the page's resources from being filtered when its content can't
+      be parsed, and names that it uses without defining them are no longer kept in the page's
+      resources.
+
 12.4.3: December 5, 2026
   - Installation Changes
 
