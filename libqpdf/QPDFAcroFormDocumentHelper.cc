@@ -868,7 +868,8 @@ AcroForm::transformAnnotations(
     QPDFMatrix const& cm,
     QPDF* from_qpdf,
     AcroForm* from_afdh,
-    QPDFObjectHandle* new_page)
+    QPDFObjectHandle* new_page,
+    AnnotationCopies* copies)
 {
     qpdf_expect(from_qpdf);
     qpdf_expect(from_afdh);
@@ -954,7 +955,9 @@ AcroForm::transformAnnotations(
     };
 
     // This helper prevents us from copying the same object multiple times.
-    std::map<QPDFObjGen, QPDFObjectHandle> orig_to_copy;
+    AnnotationCopies local_copies;
+    auto& annotation_copies = copies ? *copies : local_copies;
+    auto& orig_to_copy = annotation_copies.objects;
     auto maybe_copy_object = [&](QPDFObjectHandle& to_copy) {
         auto og = to_copy.getObjGen();
         if (orig_to_copy.contains(og)) {
@@ -1080,6 +1083,9 @@ AcroForm::transformAnnotations(
 
         if (maybe_copy_object(top_field)) {
             traverse_field(top_field);
+        } else if (foreign && copies) {
+            // This page's appearances still need the copied field's resources.
+            init_dr_map();
         }
 
         // Now switch to copies. We already switched for top_field
@@ -1089,7 +1095,6 @@ AcroForm::transformAnnotations(
 
     // Now do the actual copies.
 
-    QPDFObjGen::set added_new_fields;
     for (auto annot: old_annots) {
         if (!annot.isDictionary()) {
             annot.warn("ignoring annotation that is not a dictionary");
@@ -1116,7 +1121,7 @@ AcroForm::transformAnnotations(
         maybe_copy_object(annot);
 
         // Now we have copies, so we can safely mutate.
-        if (have_field && added_new_fields.add(top_field)) {
+        if (have_field && annotation_copies.added_fields.add(top_field)) {
             new_fields.emplace_back(top_field);
         }
         new_annots.emplace_back(annot);
@@ -1179,12 +1184,34 @@ QPDFAcroFormDocumentHelper::fixCopiedAnnotations(
     m->fixCopiedAnnotations(to_page, from_page, *from_afdh.m, added_fields);
 }
 
+AcroForm::AnnotationCopies&
+AcroForm::PageCopies::forPage(Array annots)
+{
+    // All widgets on this page must belong to the same copy of their field tree.
+    size_t copy = 0;
+    for (auto const& annot: annots) {
+        if (annot.isIndirect()) {
+            copy = std::max(copy, next_copy[annot.getObjGen()]);
+        }
+    }
+    for (auto const& annot: annots) {
+        if (annot.isIndirect()) {
+            next_copy[annot.getObjGen()] = copy + 1;
+        }
+    }
+    if (copy == copies.size()) {
+        copies.emplace_back();
+    }
+    return copies.at(copy);
+}
+
 void
 AcroForm::fixCopiedAnnotations(
     QPDFObjectHandle to_page,
     QPDFObjectHandle from_page,
     AcroForm& from_afdh,
-    std::set<QPDFObjGen>* added_fields)
+    std::set<QPDFObjGen>* added_fields,
+    PageCopies* copies)
 {
     auto const& old_annots = from_page["/Annots"];
     if (!old_annots) {
@@ -1211,7 +1238,8 @@ AcroForm::fixCopiedAnnotations(
         QPDFMatrix(),
         &(from_afdh.qpdf),
         &from_afdh,
-        &to_page);
+        &to_page,
+        copies ? &copies->forPage(old_annots) : nullptr);
 
     to_page.replace("/Annots", Array(std::move(new_annots)));
     addAndRenameFormFields(new_fields);
