@@ -1,0 +1,10 @@
+checking linearization-shared-group-length.pdf
+PDF Version: 1.3
+File is not encrypted
+File is linearized
+WARNING: linearization-shared-group-length.pdf: shared object 0 length mismatch: hint table = 2147483648; computed = 143
+WARNING: linearization-shared-group-length.pdf: shared object 1 length mismatch: hint table = 2147483648; computed = 118
+WARNING: linearization-shared-group-length.pdf: shared object 2 length mismatch: hint table = 2147483648; computed = 30
+WARNING: linearization-shared-group-length.pdf: shared object 3 length mismatch: hint table = 2147483648; computed = 107
+WARNING: linearization-shared-group-length.pdf: first page object offset mismatch
+qpdf: operation succeeded with warnings
