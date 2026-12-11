@@ -959,6 +959,7 @@ Lin::getUncompressedObject(QPDFObjectHandle& oh, QPDFWriter::ObjTable const& obj
 int
 Lin::lengthNextN(int first_object, int n)
 {
+    QIntC::range_check(first_object, n);
     int length = 0;
     for (int i = 0; i < n; ++i) {
         QPDFObjGen og(first_object + i, 0);
@@ -1014,7 +1015,7 @@ Lin::checkHPageOffset(
 
         HPageOffsetEntry& he = page_offset_hints_.entries.at(pageno);
         CHPageOffsetEntry& ce = c_page_offset_data_.entries.at(pageno);
-        int h_nobjects = he.delta_nobjects + page_offset_hints_.min_nobjects;
+        int h_nobjects = toI(1LL * he.delta_nobjects + page_offset_hints_.min_nobjects);
         if (h_nobjects != ce.nobjects) {
             // This happens with pdlin when there are thumbnails.
             linearizationWarning(
@@ -1147,15 +1148,15 @@ Lin::checkHSharedObject(std::vector<QPDFObjectHandle> const& pages, std::map<int
 
             idx_to_obj[i] = cur_object;
             HSharedObjectEntry& se = so.entries.at(toS(i));
-            int nobjects = se.nobjects_minus_one + 1;
+            int nobjects = toI(1LL * se.nobjects_minus_one + 1);
             int length = lengthNextN(cur_object, nobjects);
-            int h_length = so.min_group_length + se.delta_group_length;
+            long long h_length = 1LL * so.min_group_length + se.delta_group_length;
             if (length != h_length) {
                 linearizationWarning(
                     "shared object " + std::to_string(i) + " length mismatch: hint table = " +
                     std::to_string(h_length) + "; computed = " + std::to_string(length));
             }
-            cur_object += nobjects;
+            cur_object = toI(1LL * cur_object + nobjects);
         }
     }
 }
@@ -1326,7 +1327,7 @@ Lin::dumpHPageOffset()
     for (size_t i1 = 0; i1 < linp_.npages; ++i1) {
         HPageOffsetEntry& pe = t.entries.at(i1);
         info << "Page " << i1 << ":\n"
-             << "  nobjects: " << pe.delta_nobjects + t.min_nobjects << "\n"
+             << "  nobjects: " << 1LL * pe.delta_nobjects + t.min_nobjects << "\n"
              << "  length: " << pe.delta_page_length + t.min_page_length
              << "\n"
              // content offset is relative to page, not file
@@ -1356,14 +1357,14 @@ Lin::dumpHSharedObject()
     for (size_t i = 0; i < toS(t.nshared_total); ++i) {
         HSharedObjectEntry& se = t.entries.at(i);
         info << "Shared Object " << i << ":\n"
-             << "  group length: " << se.delta_group_length + t.min_group_length << "\n";
+             << "  group length: " << 1LL * se.delta_group_length + t.min_group_length << "\n";
         // PDF spec says signature present nobjects_minus_one are always 0, so print them only if
         // they have a non-zero value.
         if (se.signature_present) {
             info << "  signature present\n";
         }
         if (se.nobjects_minus_one != 0) {
-            info << "  nobjects: " << se.nobjects_minus_one + 1 << "\n";
+            info << "  nobjects: " << 1LL * se.nobjects_minus_one + 1 << "\n";
         }
     }
 }
