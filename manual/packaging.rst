@@ -55,6 +55,23 @@ particularly useful to packagers.
 
 .. _package-tests:
 
+Security Fixes
+--------------
+
+qpdf's security fixes are announced as GitHub security advisories,
+listed at https://github.com/qpdf/qpdf/security/advisories, and in the
+release notes. Each fix is a single commit containing only the fix,
+its tests, and its release-note entry, so you can apply it to an
+earlier release. The most reliable way to find it is the published
+advisory: its "Fix" section names the commit and the releases to which
+its code change applies cleanly; conflicts are usually limited to the
+release notes and the test suite. A fix made after the report names
+the advisory's GHSA ID, and its CVE ID when there is one, in its
+commit message, so ``git log --grep=GHSA-xxxx-xxxx-xxxx`` finds it
+too. A bug may already have been fixed when it was reported, though,
+and then the commit doesn't mention the advisory. See also
+:file:`SECURITY.md` in the source tree.
+
 Package Tests
 -------------
 
