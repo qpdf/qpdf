@@ -21,7 +21,7 @@ if [[ $tool == mingw ]]; then
         echo 1>&2 "mingw is not supported for arm64"
         exit 2
     fi
-    pacman -Sy --noconfirm make base-devel tar zip unzip perl
+    pacman -Sy --noconfirm make base-devel tar zip perl
     if [ ! -x /c/msys64/mingw$wordsize/bin/g++.exe ]; then
         if [[ $wordsize == 64 ]]; then
             pacman -Sy --noconfirm mingw-w64-x86_64-toolchain
@@ -39,8 +39,10 @@ elif [[ $tool == msvc ]]; then
 fi
 
 mkdir build distribution
-unzip doc.zip
-unzip vcpkg.zip
+# Use Windows' own tar, which can read zip files. This avoids a dependency on unzip.
+win_tar=$(cygpath "$SYSTEMROOT")/System32/tar.exe
+"$win_tar" -xf doc.zip
+"$win_tar" -xf vcpkg.zip
 
 cd build
 ../cmake-win $tool ci $config
