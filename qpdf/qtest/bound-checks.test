@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('bound-checks');
 
-my $n_tests = 6;
+my $n_tests = 9;
 
 $td->runtest("bounds check linearization data 1",
              {$td->COMMAND => "qpdf --check linearization-bounds-1.pdf"},
@@ -52,6 +52,25 @@ $td->runtest("page shared object count bounded by object count",
              {$td->COMMAND =>
                   "qpdf --check linearization-page-nshared-objects.pdf"},
              {$td->FILE => "linearization-page-nshared-objects.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# Counts and lengths that are the sum of two 32-bit hint table fields
+$td->runtest("page object count sum",
+             {$td->COMMAND =>
+                  "qpdf --check linearization-page-nobjects.pdf"},
+             {$td->FILE => "linearization-page-nobjects.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("shared object group size sum",
+             {$td->COMMAND =>
+                  "qpdf --check linearization-shared-nobjects.pdf"},
+             {$td->FILE => "linearization-shared-nobjects.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("shared object group length sum",
+             {$td->COMMAND =>
+                  "qpdf --check linearization-shared-group-length.pdf"},
+             {$td->FILE => "linearization-shared-group-length.out",
               $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 

@@ -1,0 +1,6 @@
+checking linearization-shared-nobjects.pdf
+PDF Version: 1.3
+File is not encrypted
+File is linearized
+WARNING: linearization-shared-nobjects.pdf: error encountered while checking linearization data: integer out of range converting 2147483648 from a 8-byte signed type to a 4-byte signed type
+qpdf: operation succeeded with warnings
