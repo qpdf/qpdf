@@ -93,6 +93,8 @@ set(CORPUS_FROM_TEST
   issue-3v42a.pdf
   issue-3v42b.pdf
   issue-3v42c.pdf
+  issue-3v42d.pdf
+  issue-3v42e.pdf
   issue-m6gha.pdf
   issue-m6ghb.pdf
   issue-m6ghc.pdf)

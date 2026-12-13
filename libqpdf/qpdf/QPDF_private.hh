@@ -1314,6 +1314,8 @@ class QPDF::Members: Doc
     bool parsed{false};
     std::set<int> resolved_object_streams;
     bool in_resolve_object_stream{false};
+    // The indirect /Length of the stream being read, if any
+    QPDFObjGen stream_length_og;
 };
 
 // The Resolver class is restricted to QPDFObject and BaseHandle so that only it can resolve

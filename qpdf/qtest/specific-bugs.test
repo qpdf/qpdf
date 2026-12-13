@@ -46,6 +46,8 @@ my @bug_tests = (
     ["3v42a", "object stream /Length in object stream", 3],
     ["3v42b", "object stream /N in object stream", 3],
     ["3v42c", "object stream /DecodeParms in object stream", 3],
+    ["3v42d", "stream /Length is a stream", 3],
+    ["3v42e", "stream /Length in object stream", 0],
     # When adding to this list, consider adding to CORPUS_FROM_TEST in
     # fuzz/CMakeLists.txt and updating the count in
     # fuzz/qtest/fuzz.test.

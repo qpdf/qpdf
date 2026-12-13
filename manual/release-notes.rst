@@ -24,10 +24,12 @@ more detail.
       object that is already in use, preventing a use-after-free when reading a crafted file. This
       bug was introduced in 12.3.0. This fixes a security vulnerability (GHSA-m6gh-7c39-8qc3).
 
-    - Reject an object stream whose dictionary or filter parameters refer to an object that is
-      itself stored in an object stream, preventing a stack overflow when reading a crafted file
-      with a long chain of such object streams. The PDF specification forbids this for the object
-      stream's ``/Length``. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
+    - Prevent a stack overflow when reading a crafted file in which reading one stream requires
+      reading another, and so on, in a long chain. Reject an object stream whose dictionary or
+      filter parameters refer to an object that is itself stored in an object stream; the PDF
+      specification forbids this for the object stream's ``/Length``. Reject a stream's
+      ``/Length`` that refers to another stream. As a backstop, limit how deeply reading one object
+      may require reading others. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
 
   - Other Changes
 
