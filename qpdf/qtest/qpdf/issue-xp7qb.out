@@ -1,0 +1,6 @@
+checking issue-xp7qb.pdf
+PDF Version: 1.4
+File is not encrypted
+File is linearized
+WARNING: issue-xp7qb.pdf: error encountered while checking linearization data: issue-xp7qb.pdf (linearization hint table, offset 606): total number of objects in pages exceeds number of objects in file
+qpdf: operation succeeded with warnings

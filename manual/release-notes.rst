@@ -40,6 +40,11 @@ more detail.
       were decrypted with the wrong key, causing errors or garbage, including an incorrect owner
       password check when ``/O`` was indirect. They are now read as they appear in the file.
 
+    - Bound the total number of objects in pages and in shared object groups in linearization hint
+      tables by the number of objects in the file, preventing excessive CPU and memory use when
+      checking or showing linearization of a crafted file. This fixes a security vulnerability
+      (GHSA-xp7q-h22f-3xq8).
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

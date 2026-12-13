@@ -726,6 +726,17 @@ Lin::readHPageOffset(BitStream h)
                     ": number of shared objects exceeds number of objects in file");
         }
     }
+    // Each page's objects are a range of objects not shared with any other page.
+    long long page_objects = 0;
+    for (auto const& entry: entries) {
+        page_objects += t.min_nobjects;
+        page_objects += entry.delta_nobjects;
+    }
+    if (std::cmp_greater(page_objects, nobjects)) {
+        throw damagedPDF(
+            "linearization hint table",
+            "total number of objects in pages exceeds number of objects in file");
+    }
     load_vector_vector(
         h,
         nitems,
@@ -788,6 +799,15 @@ Lin::readHSharedObject(BitStream h)
         }
     }
     load_vector_int(h, nitems, entries, t.nbits_nobjects, &HSharedObjectEntry::nobjects_minus_one);
+    long long group_objects = 0;
+    for (auto const& entry: entries) {
+        group_objects += entry.nobjects_minus_one + 1;
+    }
+    if (std::cmp_greater(group_objects, m->xref_table.size())) {
+        throw damagedPDF(
+            "linearization hint table",
+            "total size of shared object groups exceeds number of objects in file");
+    }
 }
 
 void
