@@ -19,6 +19,11 @@ more detail.
 12.4.4: not yet released
   - Bug fixes
 
+    - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
+      ``QPDF::setAttemptRecovery(false)``), don't let an object found at the wrong offset replace an
+      object that is already in use, preventing a use-after-free when reading a crafted file. This
+      bug was introduced in 12.3.0. This fixes a security vulnerability (GHSA-m6gh-7c39-8qc3).
+
     - Reject an object stream whose dictionary or filter parameters refer to an object that is
       itself stored in an object stream, preventing a stack overflow when reading a crafted file
       with a long chain of such object streams. The PDF specification forbids this for the object

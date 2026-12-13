@@ -1,0 +1,23 @@
+checking issue-m6gha.pdf
+PDF Version: 1.7
+File is not encrypted
+File is not linearized
+WARNING: issue-m6gha.pdf (object 6 0, offset 113): expected 6 0 obj
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+WARNING: object 6 0: Pages tree includes non-dictionary object; ignoring
+ERROR: file does not contain any pages
+qpdf: errors detected

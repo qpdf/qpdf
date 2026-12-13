@@ -1582,7 +1582,9 @@ Objects::readObjectAtOffset(
         return;
     }
 
-    if (auto oh = readObject(description, og)) {
+    // If og differs from exp_og (see above), it may already be resolved and in use. Replacing a
+    // resolved object would free its value under its users.
+    if (auto oh = readObject(description, og); oh && isUnresolved(og)) {
         // Determine the end offset of this object before and after white space.  We use these
         // numbers to validate linearization hint tables.  Offsets and lengths of objects may imply
         // the end of an object to be anywhere between these values.
