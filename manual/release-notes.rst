@@ -50,6 +50,10 @@ more detail.
       memory use when checking or showing linearization of a crafted file. This fixes a security
       vulnerability (GHSA-47qh-g4mq-h42h).
 
+    - Follow a form field's ``/Parent`` entries no deeper than the depth to which form fields are
+      traversed, preventing excessive CPU and memory use when processing the interactive form of a
+      crafted file. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

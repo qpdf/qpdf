@@ -380,7 +380,7 @@ AcroForm::analyze()
 bool
 AcroForm::traverseField(QPDFObjectHandle field, QPDFObjectHandle const& parent, int depth)
 {
-    if (depth > 100) {
+    if (std::cmp_greater(depth, FormNode::max_depth)) {
         // Arbitrarily cut off recursion at a fixed depth to avoid specially crafted files that
         // could cause stack overflow.
         return false;

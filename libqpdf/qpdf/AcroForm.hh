@@ -358,6 +358,9 @@ namespace qpdf::impl
         {
         }
 
+        /// @brief The greatest depth of a field below its root field that qpdf processes.
+        static constexpr size_t max_depth{100};
+
         // Widget and annotation attributes
 
         /// @brief Retrieves the /AP attribute of the form node as a Dictionary.
