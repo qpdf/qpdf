@@ -54,6 +54,11 @@ more detail.
       traversed, preventing excessive CPU and memory use when processing the interactive form of a
       crafted file. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
 
+    - Stop iterating over a name or number tree, with a warning, once a node is found to be reachable
+      through more than one parent, preventing CPU use exponential in the tree's depth when reading
+      embedded files, page labels or named destinations of a crafted file. This fixes a security
+      vulnerability (GHSA-qm2v-vcc2-w352).
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

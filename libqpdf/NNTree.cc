@@ -485,6 +485,11 @@ NNTreeIterator::deepen(Dictionary a_node, bool first, bool allow_empty)
         return false;
     };
 
+    if (backward == first) {
+        backward = !first;
+        nodes_entered = 0;
+    }
+
     QPDFObjGen::set seen;
     for (auto const& i: path) {
         seen.add(i.node);
@@ -492,6 +497,16 @@ NNTreeIterator::deepen(Dictionary a_node, bool first, bool allow_empty)
     while (true) {
         if (!seen.add(a_node)) {
             return fail(a_node, "loop detected while traversing name/number tree");
+        }
+        if (a_node.indirect() && ++nodes_entered > impl.qpdf.doc().object_cache_size()) {
+            // The count doesn't say which node repeats, so end the iteration.
+            impl.warn(
+                a_node,
+                "name/number tree node reachable more than once; stopping iteration over the "
+                "tree");
+            path.clear();
+            setItemNumber({}, -1);
+            return false;
         }
 
         if (!a_node) {

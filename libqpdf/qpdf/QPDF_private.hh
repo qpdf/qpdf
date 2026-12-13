@@ -382,6 +382,9 @@ class QPDF::Doc
 
     bool reconstructed_xref() const;
 
+    /// @brief The number of indirect objects the document holds, including unresolved ones.
+    size_t object_cache_size() const;
+
     QPDFAcroFormDocumentHelper&
     acroform_dh()
     {
@@ -1372,6 +1375,12 @@ inline bool
 QPDF::Doc::reconstructed_xref() const
 {
     return m->reconstructed_xref;
+}
+
+inline size_t
+QPDF::Doc::object_cache_size() const
+{
+    return m->obj_cache.size();
 }
 
 inline QPDF::Doc&

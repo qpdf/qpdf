@@ -1,0 +1,9 @@
+forward: a
+forward: a
+forward: a
+WARNING: issue-qm2v.pdf (Name/Number tree node (object 10)): name/number tree node reachable more than once; stopping iteration over the tree
+backward: a
+backward: a
+backward: a
+WARNING: issue-qm2v.pdf (Name/Number tree node (object 10)): name/number tree node reachable more than once; stopping iteration over the tree
+test 104 done
