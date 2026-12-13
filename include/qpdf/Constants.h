@@ -196,7 +196,7 @@ enum pdf_form_field_flag_e {
     ff_btn_no_toggle_off = 1 << 14,
     ff_btn_radio = 1 << 15,
     ff_btn_pushbutton = 1 << 16,
-    ff_btn_radios_in_unison = 1 << 17,
+    ff_btn_radios_in_unison = 1 << 25,
 
     /* flags that apply to fields of type /Tx (text) */
     ff_tx_multiline = 1 << 12,
