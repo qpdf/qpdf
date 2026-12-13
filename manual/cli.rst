@@ -152,9 +152,10 @@ Related Options
 
    This option may be given in place of :samp:`{outfile}`. This causes
    qpdf to replace the input file with the output. It does this by
-   writing to :file:`{infilename}.~qpdf-temp#` and, when done,
-   overwriting the input file with the temporary file. If there were
-   any warnings, the original input is saved as
+   writing to a new temporary file whose name is
+   :file:`{infilename}.~qpdf-temp#{random}#`, where :samp:`{random}`
+   is random characters, and, when done, overwriting the input file
+   with the temporary file. If there were any warnings, the original input is saved as
    :file:`{infilename}.~qpdf-orig`. If there are errors, the input
    file is left untouched.
 

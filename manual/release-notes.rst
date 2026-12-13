@@ -59,6 +59,11 @@ more detail.
       embedded files, page labels or named destinations of a crafted file. This fixes a security
       vulnerability (GHSA-qm2v-vcc2-w352).
 
+    - With :qpdf:ref:`--replace-input`, create the temporary output file exclusively, under a name
+      that includes random characters, so that a symbolic link planted at its name in the input file's
+      directory can't make qpdf overwrite another file. This fixes a security vulnerability
+      (GHSA-944v-4qhg-2g4m).
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
