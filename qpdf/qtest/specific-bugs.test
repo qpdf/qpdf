@@ -43,6 +43,9 @@ my @bug_tests = (
     ["1688a", "TIFF int overflow", 3, "--recompress-flate"],
     ["1688b", "PNG int overflow", 3, "--recompress-flate"],
     ["1688c", "PNG row size overflow", 3, "--recompress-flate"],
+    ["3v42a", "object stream /Length in object stream", 3],
+    ["3v42b", "object stream /N in object stream", 3],
+    ["3v42c", "object stream /DecodeParms in object stream", 3],
     # When adding to this list, consider adding to CORPUS_FROM_TEST in
     # fuzz/CMakeLists.txt and updating the count in
     # fuzz/qtest/fuzz.test.

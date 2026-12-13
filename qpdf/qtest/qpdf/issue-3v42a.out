@@ -1,0 +1,5 @@
+WARNING: issue-3v42a.pdf: object 13 0 is in an object stream and is needed to read another object stream
+WARNING: issue-3v42a.pdf (object 12 0, offset 138): stream dictionary lacks /Length key
+WARNING: issue-3v42a.pdf (object 12 0, offset 195): attempting to recover stream length
+WARNING: issue-3v42a.pdf (object 12 0, offset 195): recovered stream length: 13
+qpdf: operation succeeded with warnings; resulting file may have some problems

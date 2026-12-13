@@ -1690,6 +1690,15 @@ Objects::resolve(QPDFObjGen og)
                 break;
 
             case 2:
+                if (m->in_resolve_object_stream) {
+                    // Allowing this would permit a chain of object streams, each needing the next
+                    // to be read, to recurse without bound.
+                    throw damagedPDF(
+                        "",
+                        -1,
+                        ("object " + og.unparse(' ') +
+                         " is in an object stream and is needed to read another object stream"));
+                }
                 resolveObjectsInStream(entry.getObjStreamNumber());
                 break;
 
@@ -1733,6 +1742,23 @@ Objects::resolveObjectsInStream(int obj_stream_number)
         return;
     }
     m->resolved_object_streams.insert(obj_stream_number);
+
+    // Objects resolved while reading an object stream, such as its /Length or /DecodeParms, must
+    // not themselves be in an object stream. See resolve.
+    struct Guard
+    {
+        Guard(bool& flag) :
+            flag(flag)
+        {
+            flag = true;
+        }
+        ~Guard()
+        {
+            flag = false;
+        }
+        bool& flag;
+    } guard(m->in_resolve_object_stream);
+
     // Force resolution of object stream
     Stream obj_stream = qpdf.getObject(obj_stream_number, 0);
     if (!obj_stream) {

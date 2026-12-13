@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.4: not yet released
+  - Bug fixes
+
+    - Reject an object stream whose dictionary or filter parameters refer to an object that is
+      itself stored in an object stream, preventing a stack overflow when reading a crafted file
+      with a long chain of such object streams. The PDF specification forbids this for the object
+      stream's ``/Length``. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
+
 12.4.3: December 5, 2026
   - Installation Changes
 
