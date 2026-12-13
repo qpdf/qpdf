@@ -31,6 +31,10 @@ more detail.
       ``/Length`` that refers to another stream. As a backstop, limit how deeply reading one object
       may require reading others. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
 
+    - Reject an empty RC4 key, which crashed qpdf with the native and GnuTLS crypto providers when
+      reading a crafted encrypted file or using :qpdf:ref:`--password-is-hex-key` with an empty
+      key. This fixes a security vulnerability (GHSA-3pf6-p758-8f9x).
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

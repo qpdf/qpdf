@@ -1,10 +1,21 @@
 #include <qpdf/RC4.hh>
 
+#include <qpdf/QIntC.hh>
 #include <qpdf/QPDFCryptoProvider.hh>
+
+#include <cstring>
+#include <stdexcept>
 
 RC4::RC4(unsigned char const* key_data, int key_len) :
     crypto(QPDFCryptoProvider::getImpl())
 {
+    if (key_len == -1) {
+        key_len = QIntC::to_int(strlen(reinterpret_cast<char const*>(key_data)));
+    }
+    // Some crypto providers crash on an empty key rather than reporting an error.
+    if (key_len <= 0) {
+        throw std::runtime_error("RC4: unsupported key length");
+    }
     crypto->RC4_init(key_data, key_len);
 }
 

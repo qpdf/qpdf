@@ -48,6 +48,7 @@ my @bug_tests = (
     ["3v42c", "object stream /DecodeParms in object stream", 3],
     ["3v42d", "stream /Length is a stream", 3],
     ["3v42e", "stream /Length in object stream", 0],
+    ["3pf6", "empty RC4 key", 2, "--password-is-hex-key --password="],
     # When adding to this list, consider adding to CORPUS_FROM_TEST in
     # fuzz/CMakeLists.txt and updating the count in
     # fuzz/qtest/fuzz.test.
