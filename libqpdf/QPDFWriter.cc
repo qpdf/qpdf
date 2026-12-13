@@ -21,8 +21,10 @@
 #include <algorithm>
 #include <concepts>
 #include <cstdlib>
+#include <exception>
 #include <stdexcept>
 #include <tuple>
+#include <utility>
 
 using namespace std::literals;
 using namespace qpdf;
@@ -93,7 +95,7 @@ namespace
                 return *this;
             }
 
-            ~Popper();
+            ~Popper() noexcept(false);
 
             // Manually pop pipeline from the pipeline stack.
             void pop();
@@ -215,25 +217,30 @@ namespace
 
       private:
         void
-        pop(unsigned long stack_id)
+        pop(unsigned long stack_id, bool finish)
         {
             if (!stack_id) {
                 return;
             }
             qpdf_assert_debug(stack.size() >= 2);
-            top->finish();
             qpdf_assert_debug(stack.back().get() == top);
             // It used to be possible for this assertion to fail if writeLinearized exits by
             // exception when deterministic ID. There are no longer any cases in which two
             // dynamically allocated pipeline Popper objects ever exist at the same time, so the
             // assertion will fail if they get popped out of order from automatic destruction.
             qpdf_assert_debug(top->id() == stack_id);
-            if (stack_id == md5_id) {
-                md5_pipeline = nullptr;
-                md5_id = 0;
-            }
+            auto previous = std::move(stack.back());
             stack.pop_back();
             top = stack.back().get();
+
+            std::unique_ptr<Pl_MD5> previous_md5;
+            if (stack_id == md5_id) {
+                previous_md5 = std::move(md5_pipeline);
+                md5_id = 0;
+            }
+            if (finish) {
+                previous->finish();
+            }
         }
 
         std::vector<std::unique_ptr<pl::Count>> stack;
@@ -245,10 +252,11 @@ namespace
     };
 } // namespace
 
-Pl_stack::Popper::~Popper()
+Pl_stack::Popper::~Popper() noexcept(false)
 {
     if (stack) {
-        stack->pop(stack_id);
+        // Do not perform more output while an earlier exception is unwinding the writer.
+        stack->pop(stack_id, std::uncaught_exceptions() == 0);
     }
 }
 
@@ -256,10 +264,8 @@ void
 Pl_stack::Popper::pop()
 {
     if (stack) {
-        stack->pop(stack_id);
+        std::exchange(stack, nullptr)->pop(std::exchange(stack_id, 0), true);
     }
-    stack_id = 0;
-    stack = nullptr;
 }
 
 namespace qpdf::impl
