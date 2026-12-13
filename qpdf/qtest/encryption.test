@@ -709,7 +709,7 @@ foreach my $d (@enc_key)
 }
 
 # Miscellaneous encryption tests
-$n_tests += 3;
+$n_tests += 5;
 
 $td->runtest("set encryption before set filename",
              {$td->COMMAND => "test_driver 63 minimal.pdf"},
@@ -723,8 +723,14 @@ $td->runtest("check file's validity",
 $td->runtest("handle missing/invalid Length",
              {$td->COMMAND => "qpdf --check bad-encryption-length.pdf"},
              {$td->FILE => "bad-encryption-length.out",
-                  $td->EXIT_STATUS => 3},
+                  $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
+$td->runtest("preserve encryption with missing Length",
+             {$td->COMMAND => "qpdf bad-encryption-length.pdf a.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+$td->runtest("decrypt preserved encryption",
+             {$td->COMMAND => "qpdf --decrypt a.pdf b.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
 
 cleanup();
 $td->report($n_tests);

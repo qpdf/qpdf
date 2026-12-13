@@ -1098,10 +1098,11 @@ impl::Writer::copyEncryptionParameters(QPDF& qpdf)
         id1 = trailer.getKey("/ID").getArrayItem(0).getStringValue();
         QPDFObjectHandle encrypt = trailer.getKey("/Encrypt");
         int V = encrypt.getKey("/V").getIntValueAsInt();
-        int key_len = 5;
-        if (V > 1) {
-            key_len = encrypt.getKey("/Length").getIntValueAsInt() / 8;
-        }
+        // Reuse the key qpdf computed when it opened the input. QPDF::EncryptionParameters
+        // validates /Length and pads /O and /U before computing it, so deriving a second key from
+        // the raw encryption dictionary can produce a different one.
+        std::string key = qpdf.getEncryptionKey();
+        int key_len = QIntC::to_int(key.length());
         const bool encrypt_metadata =
             encrypt.hasKey("/EncryptMetadata") && encrypt.getKey("/EncryptMetadata").isBool()
             ? encrypt.getKey("/EncryptMetadata").getBoolValue()
@@ -1128,8 +1129,7 @@ impl::Writer::copyEncryptionParameters(QPDF& qpdf)
             V < 5 ? "" : encrypt.getKey("/Perms").getStringValue(),
             id1, // id1 == the other file's id1
             encrypt_metadata);
-        encryption_key = V >= 5 ? qpdf.getEncryptionKey()
-                                : encryption->compute_encryption_key(qpdf.getPaddedUserPassword());
+        encryption_key = std::move(key);
         setEncryptionMinimumVersion();
     }
 }
