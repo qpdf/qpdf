@@ -27,12 +27,12 @@
 /* The first version of qpdf to include the version constants is 10.6.0. */
 #define QPDF_MAJOR_VERSION 12
 #define QPDF_MINOR_VERSION 4
-#define QPDF_PATCH_VERSION 3
+#define QPDF_PATCH_VERSION 4
 
 #ifdef QPDF_FUTURE
-# define QPDF_VERSION "12.4.3+future"
+# define QPDF_VERSION "12.4.4+future"
 #else
-# define QPDF_VERSION "12.4.3"
+# define QPDF_VERSION "12.4.4"
 #endif
 
 /*
