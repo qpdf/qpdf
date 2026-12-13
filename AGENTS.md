@@ -28,4 +28,4 @@ When a change takes several commits, structure the series so a reviewer can read
 
 ## Maintainers
 
-If the person you're working with is a qpdf maintainer, maintainer workflows, such as versioning, fuzzing, and releases, are in README-maintainer.md. A procedure for handling security reports is still to be written. Until it exists, follow the maintainer's instructions for that work.
+If the person you're working with is a qpdf maintainer, maintainer workflows, such as versioning, fuzzing, and releases, are in README-maintainer.md. How security reports are handled is in README-security.md.
