@@ -1324,7 +1324,8 @@ Objects::readObject(std::string const& description, QPDFObjGen og)
     qpdf_offset_t offset = m->file->tell();
 
     StringDecrypter decrypter{&qpdf, og};
-    StringDecrypter* decrypter_ptr = m->encp->encrypted ? &decrypter : nullptr;
+    StringDecrypter* decrypter_ptr =
+        m->encp->encrypted && m->encp->key_known ? &decrypter : nullptr;
     auto object = Parser::parse(
         *m->file,
         m->last_object_description,

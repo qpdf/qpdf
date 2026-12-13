@@ -211,6 +211,9 @@ class QPDF::EncryptionParameters
   private:
     bool encrypted{false};
     bool encryption_initialized{false};
+    // Objects read while the key is being computed, such as indirect values in /Encrypt, can't be
+    // decrypted.
+    bool key_known{false};
     std::bitset<32> P_{0xfffffffc}; // Specification always requires bits 1 and 2 to be cleared.
     int encryption_V{0};
     int R_{0};

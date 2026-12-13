@@ -35,6 +35,11 @@ more detail.
       reading a crafted encrypted file or using :qpdf:ref:`--password-is-hex-key` with an empty
       key. This fixes a security vulnerability (GHSA-3pf6-p758-8f9x).
 
+    - Don't decrypt strings in objects that qpdf reads while setting up decryption, such as indirect
+      values in the encryption dictionary. The key isn't known yet at that point, so such strings
+      were decrypted with the wrong key, causing errors or garbage, including an incorrect owner
+      password check when ``/O`` was indirect. They are now read as they appear in the file.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
