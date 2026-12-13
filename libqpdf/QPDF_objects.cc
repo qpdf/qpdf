@@ -1912,6 +1912,10 @@ Objects::updateCache(
     object->setObjGen(&qpdf, og);
     if (isCached(og)) {
         auto& cache = m->obj_cache[og];
+        // Only replaceObject (destroy == false) may replace a resolved object. Reading one in its
+        // place would free its value under its users. Objects being resolved are excepted: resolve
+        // may have set them to null after detecting a loop.
+        qpdf_expect(!destroy || cache.object->isUnresolved() || m->resolving.contains(og));
         object->move_to(cache.object, destroy);
         cache.end_before_space = end_before_space;
         cache.end_after_space = end_after_space;
