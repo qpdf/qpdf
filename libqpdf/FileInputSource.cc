@@ -21,7 +21,7 @@ FileInputSource::FileInputSource(char const* description, FILE* filep, bool clos
 
 FileInputSource::~FileInputSource()
 {
-    // Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+    // Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
     if (this->file && this->close_file) {
         fclose(this->file);
     }

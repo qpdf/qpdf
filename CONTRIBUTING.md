@@ -100,7 +100,7 @@
 
     ```cpp
     // Must be explicit and not inline -- see QPDF_DLL_CLASS in
-    // README-maintainer
+    // CONTRIBUTING.md
     ```
 
 * Put private member variables in std::unique_ptr<Members> for all

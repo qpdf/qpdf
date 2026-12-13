@@ -10,7 +10,7 @@ Pl_Concatenate::Pl_Concatenate(char const* identifier, Pipeline* next) :
     util::assertion(next, "Attempt to create Pl_Concatenate with nullptr as next");
 }
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 Pl_Concatenate::~Pl_Concatenate() = default;
 
 void

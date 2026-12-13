@@ -29,7 +29,7 @@ Pl_StdioFile::Pl_StdioFile(char const* identifier, FILE* f) :
 {
 }
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 Pl_StdioFile::~Pl_StdioFile() = default;
 
 void

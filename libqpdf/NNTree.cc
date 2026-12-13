@@ -842,7 +842,7 @@ class QPDFNameTreeObjectHelper::Members
     NNTreeImpl impl;
 };
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer. For this specific
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md. For this specific
 // class, see github issue #745.
 QPDFNameTreeObjectHelper::~QPDFNameTreeObjectHelper() = default;
 
@@ -1037,7 +1037,7 @@ class QPDFNumberTreeObjectHelper::Members
     NNTreeImpl impl;
 };
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer. For this specific
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md. For this specific
 // class, see github issue #745.
 QPDFNumberTreeObjectHelper::~QPDFNumberTreeObjectHelper() = default;
 

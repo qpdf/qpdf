@@ -76,7 +76,7 @@ Pl_Flate::Pl_Flate(
     util::assertion(next, "Attempt to create Pl_Flate with nullptr as next");
 }
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 Pl_Flate::~Pl_Flate() = default;
 
 unsigned long long
