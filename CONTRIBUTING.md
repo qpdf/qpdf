@@ -1,6 +1,115 @@
 # Contributing to qpdf
 
-## CODING RULES
+Thank you for your interest in contributing to qpdf. Report bugs and request features at <https://github.com/qpdf/qpdf/issues>. To report a security vulnerability, follow [SECURITY.md](./SECURITY.md) instead. For general questions and discussion, use <https://github.com/qpdf/qpdf/discussions>.
+
+This guide is written from the perspective of a human contributor, but its rules apply equally to AI contributions. Instructions for AI agents are in [AGENTS.md](./AGENTS.md).
+
+This file holds the rules that changes to qpdf must follow. [README-developer.md](./README-developer.md) holds the procedures and reference material: building, running and adding tests, adding command-line options, and more. The end of this file says where to look for each.
+
+## Before You Start
+
+When a change depends on a decision you can't settle from the code, the documentation, or the issue, don't guess. Raise the question in the issue or the pull request rather than settling it quietly in the code.
+
+## Compatibility
+
+qpdf has many users, and with enough users, someone depends on every observable behavior. By default, preserve existing behavior: the API and ABI, command-line syntax, output, and the structure of the files qpdf writes. Fix behavior that is clearly wrong, such as a crash, a hang, incorrect output, or a violation of the PDF specification, and describe the change in the release notes. For anything in between, such as odd but harmless command-line parsing, keep the behavior and raise the question in the pull request. If you deliberately keep a bug for compatibility, say so in a comment.
+
+When a change is something users need to know about, describe it in `manual/release-notes.rst` under the heading for the next release. If no such heading exists, preserve the `.. x.y.z: not yet released` line and create a new entry by bumping the patch version of the most recent release. Core maintainers will determine what the next version should be.
+
+## Scope of a Change
+
+Keep each change focused on its purpose, and don't mix in unrelated cleanups or style changes. When code your change touches doesn't follow these rules, bring that code up to them, with any needed refactoring in its own commit ahead of the change. A broader refactor, such as restructuring a class or changing conventions across many files, is likely to be declined unless you discuss it first with a maintainer in an issue or discussion.
+
+## Commits
+
+* Each commit has one purpose.
+
+* Every commit builds and passes its tests.
+
+* Mechanical changes and refactoring go in their own commits, ahead of the change that needs them, and change no behavior.
+
+## Generated Files
+
+If you change `CMakeLists.txt`, `manual/cli.rst`, or `job.yml`, run `./generate_auto_job --generate` and commit any files it changes, or CI fails at once. `job.sums` lists every file this applies to.
+
+## Tests
+
+All additions and behavior changes in qpdf should include corresponding tests. If you add or update
+functionality, include tests in the same change request.
+
+To learn how to add tests and run them, see "CI Testing" in [README-developer.md](./README-developer.md). If a test compares PDF files that qpdf writes, see "ZLIB COMPATIBILITY" there too.
+
+### What to Test
+
+* When you write code, write the tests it needs to show that it does what you intended. Writing them catches your own mistakes, and reading tests alongside the code is one of the best ways for a reviewer to understand its intent.
+
+* Every test must be doing something. A test that exists only for coverage, or that mirrors the shape of the code without checking anything about correctness, is worse than no test, because it hides the lack of real coverage.
+
+* Code that other tests already exercise usually doesn't need a unit test of its own. A unit test of trivial glue code that runs on many tested paths is harmful: if those paths stop using it, the unit test keeps it covered and hides that it is dead. A focused unit test of a tricky case is worth writing even when higher-level tests cover the code; a comment can say so.
+
+* If your change alters the expected output of an existing test, make sure the new output is correct before you update the expected output, and explain the change in the pull request. Never update expected output just to make a test pass. The failure may show that the change shouldn't be made at all.
+
+### Writing Good Tests
+
+* Tests are code and follow the same standards. Factoring duplication into helper functions is fine; elaborate fixtures or scaffolding beyond what the test needs are not. Derive expected values independently, usually as literals, rather than by reimplementing the logic under test, which only shows that the code agrees with itself.
+
+* What a test does should be apparent from its code. A comment gives the picture behind it: why the test exists when that isn't obvious, what state is expected at a key step, or what the test deliberately leaves out. Don't narrate the test. If a test pins your interpretation of something ambiguous, say so in the pull request so reviewers can check it.
+
+* A good test checks outcomes and state, not interactions, so the code can usually be refactored without breaking it. A test that mirrors the code under test so closely that incidental changes break it won't expose errors; it locks them in. Mock-based tests are almost always like this, so avoid them.
+
+* A test that only checks that a library works, rather than qpdf's code, adds little, unless it deliberately records an assumption that qpdf makes about the library.
+
+### Coverage
+
+Historically, test coverage was tracked with `QTC::TC` calls as described in the
+[manual](https://qpdf.readthedocs.io/en/stable/contributing.html#coverage).
+
+Coverage reporting is now provided primarily by Codecov, and Codecov reports are generated as
+part of CI. If a `QTC::TC` call only duplicates information that Codecov already provides, do not
+add it to new code, and remove it when you are updating nearby code. The Codecov report shows
+coverage gaps, including in the changes a pull request makes, but it is informational and doesn't
+fail the build.
+
+Test coverage should be high, though 100% is not the aim. New code comes with tests that cover
+it. Exceptions are rare and generally limited to cases that are impractical to exercise in CI, such
+as highly platform-specific behavior, defensive paths that are not realistically reachable, or
+runtime errors that are difficult to generate during testing. Don't build test machinery to reach
+an internal error: a test that reaches a "can't happen" path shows that it can happen.
+
+Intentional gaps in coverage should be clearly flagged and are preferably avoided to reduce noise in
+coverage reports. For rare justified gaps, use helper functions such as
+`util::no_ci_rt_error_if` or `util::internal_error_if` (defined in `Util.hh`) to make intent
+explicit without adding noise to the coverage report.
+
+Codecov has limits: it can show that code was exercised, but not necessarily that all paths through
+a routine were tested. Keep using `QTC::TC` for path coverage in these cases:
+
+* The `QTC::TC` call is the only executable statement in a branch.
+* The optional third parameter is used.
+
+## Comments
+
+* A comment is warranted when a careful reader of the code alone would likely misjudge it: take it for a mistake, or change it in a way that breaks something. The comment says what that reader needs to know.
+
+* Don't describe how things used to be. When the rationale for a current decision is non-obvious, write it as if it had been done that way from the start. A comment like "This code used to do xyz" is dead weight unless it carries explanatory load, such as explaining backward-compatibility code. Rationale for a change belongs in the commit message or the release notes. Words like "now", "instead", "no longer", and "anymore" are a sign of this.
+
+* Keep comments concise. A comment is complete when it carries the required information; it does not need to state every related fact. Don't repeat what is documented elsewhere, such as API documentation, the manual, or nearby comments.
+
+* Don't start a comment with an adjective phrase, as in "Long enough that a chance match is negligible." Such comments are hard to parse. Name what the comment describes, as in "Pick a long enough value for KEY that...". Fragments that start with a verb, a noun phrase, or a participle are fine.
+
+* Don't repeat in a comment a value that the code determines, such as a named constant, a parameter, or a literal in the code itself. Reference the name, or leave the value out. Such comments go wrong silently when the value changes, as in `// wait 5 seconds` above `sleep(10)`.
+
+* Don't remove a TODO comment unless you have done what it describes.
+
+* In a multi-line TODO comment, indent continuation lines one space more than the start of `TODO` so IDEs highlight the whole comment:
+  ```cpp
+  // TODO: This is a
+  //  multi-line TODO.
+  ```
+
+* In comments and documentation, don't refer to commits by hash, since hashes change when commits are rebased. A commit already on the main branch of `github.com/qpdf/qpdf` may be referred to by title and date.
+
+## Coding Rules
 
 * Code is formatted with clang-format. See .clang-format and the
   "Code Formatting" section in manual/contributing.rst for details.
@@ -39,7 +148,7 @@
     removing the NDEBUG definition, since that would cause the assert
     not to actually be testing anything in non-Debug build
     configurations.
-  
+
   Prior to 12.3 assert_test.h and assert_debug.h shared the same header
   guard, which prevented the simultaneous inclusion of both headers.
   This was changed to permit the CI testing of private-API methods
@@ -150,37 +259,10 @@
   * NEVER replace a std::string const& return value with std::string_view in the public API.
 
 
-## CI Testing
+## Conventions for New Code in libqpdf
 
-All additions and behavior changes in qpdf should include corresponding tests. If you add or update
-functionality, include tests in the same change request.
+These conventions are the current direction for new code in `libqpdf`. For examples, see the `FormNode` class in `libqpdf/qpdf/AcroForm.hh`.
 
-### Coverage
-
-Historically, test coverage was tracked with `QTC::TC` calls as described in the
-[manual](https://qpdf.readthedocs.io/en/stable/contributing.html#coverage).
-
-Coverage reporting is now provided primarily by Codecov, and Codecov reports are generated as
-part of CI. If a `QTC::TC` call only duplicates information that Codecov already provides, do not
-add it to new code, and remove it when you are updating nearby code.
-
-Testing should, as far as practical, provide complete coverage. Exceptions are rare and generally
-limited to cases that are impractical to exercise in CI, such as highly platform-specific behavior,
-defensive paths that are not realistically reachable, or runtime errors that are difficult to
-generate during testing.
-
-Intentional gaps in coverage should be clearly flagged and are preferably avoided to reduce noise in
-coverage reports. For rare justified gaps, use helper functions such as
-`util::no_ci_rt_error_if` or `util::internal_error_if` (defined in `Util.hh`) to make intent
-explicit without adding noise to the coverage report.
-
-Codecov has limits: it can show that code was exercised, but not necessarily that all paths through
-a routine were tested. Keep using `QTC::TC` for path coverage in these cases:
-
-* The `QTC::TC` call is the only executable statement in a branch.
-* The optional third parameter is used.
-
-## New Code Style (See `libqpdf/qpdf/AcroForm.hh` FormNode class for examples)
 1. **PIMPL Pattern**: New public classes should use the PIMPL (Pointer to Implementation) pattern
    with a full implementation class. See `QPDFAcroFormDocumentHelper::Members` as an example.
 2. **Avoid `this->`**: Do not use `this->` and remove it when updating existing code.
@@ -283,3 +365,21 @@ libtests directories:
 17. **Object references** - Methods often return references; avoid unnecessary copying but copy
     if reference may become stale
 18. **Thread safety** - Object handles cannot be shared across threads
+
+## Where to Find More
+
+* Building qpdf and running the test suite: "ROUTINE DEVELOPMENT" in [README-developer.md](./README-developer.md).
+
+* Formatting code: run `./format-code` before committing. See "Code Formatting" in the [manual](https://qpdf.readthedocs.io/en/stable/contributing.html#code-formatting) and "CODE FORMATTING" in [README-developer.md](./README-developer.md).
+
+* Adding a test: "CI Testing" in [README-developer.md](./README-developer.md).
+
+* Adding a command-line option: "HOW TO ADD A COMMAND-LINE ARGUMENT" in [README-developer.md](./README-developer.md).
+
+* Deprecating part of the public API: "DEPRECATION" in [README-developer.md](./README-developer.md).
+
+* Checking that the ABI hasn't changed: "ABI checks" in [README-developer.md](./README-developer.md).
+
+* How the library is designed: "Design and Library Notes" in the [manual](https://qpdf.readthedocs.io/en/stable/design.html).
+
+* Versions, releases, and fuzzing, which concern maintainers: [README-maintainer.md](./README-maintainer.md).

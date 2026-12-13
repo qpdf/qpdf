@@ -3,6 +3,12 @@
 Contributing to qpdf
 ====================
 
+The rules that changes to qpdf must follow are in `CONTRIBUTING.md
+<https://github.com/qpdf/qpdf/blob/main/CONTRIBUTING.md>`__ in the
+source repository. This chapter and that file may disagree in places
+until this chapter is brought up to date. Where they differ,
+:file:`CONTRIBUTING.md` takes precedence.
+
 .. _source-repository:
 
 Source Repository
@@ -55,8 +61,9 @@ partial summary of the formatting rules:
 - Closing parentheses are attached to the previous material, not not
   their own lines.
 
-The :file:`README-developer` file has a few additional notes that are
-probably not important to anyone who is making small changes to qpdf.
+The "CODE FORMATTING" section of :file:`README-developer.md` has a few
+additional notes that are probably not important to anyone who is
+making small changes to qpdf.
 
 .. _automated-testing:
 
@@ -142,6 +149,11 @@ once with ``skipped_space == 0`` and at least once with ``skipped_space
 The manual coverage approach ensures the reader that certain
 conditions were covered in testing. Use of ``QTC::TC`` is only part of
 the overall strategy.
+
+Most coverage reporting comes from Codecov, which runs in CI. Use
+``QTC::TC`` in new code only when the call is the only executable
+statement in a branch or when it uses the optional third argument.
+See "Coverage" in :file:`CONTRIBUTING.md` for details.
 
 I do not require testing on pull requests, but they are appreciated,
 and I will not merge any code that is not tested. Often someone will

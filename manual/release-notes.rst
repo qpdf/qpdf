@@ -24,6 +24,16 @@ more detail.
       with a long chain of such object streams. The PDF specification forbids this for the object
       stream's ``/Length``. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
 
+  - Other Changes
+
+    - Some progress has been made in the source tree toward placing AI scaffolding and standard
+      files common to GitHub Open Source projects. Effort will continue in this direction to make
+      qpdf safer for AI contribution. An AI policy is forthcoming, but for now, know that qpdf
+      maintainers are meticulous about reviewing AI code. We also know that people often keep local
+      forks of qpdf for their own use. We want to make it as safe as possible for people who use AI
+      to modify qpdf to do so without breaking anything, and we want to make it more likely that
+      AI-based contributions are useful to the project. We expect to continue to iterate.
+
 12.4.3: December 5, 2026
   - Installation Changes
 
