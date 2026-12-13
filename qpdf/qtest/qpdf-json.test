@@ -36,6 +36,7 @@ my @badfiles = (
     'missing-trailer',
     'missing-objects',
     'obj-key-errors',
+    'bad-dict-key',
     'bad-data',
     'bad-datafile',
     'bad-data2',
