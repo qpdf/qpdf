@@ -45,6 +45,11 @@ more detail.
       checking or showing linearization of a crafted file. This fixes a security vulnerability
       (GHSA-xp7q-h22f-3xq8).
 
+    - Bound the number of shared object groups each page lists in the linearization page offset hint
+      table by the number of distinct group identifiers the table can express, preventing excessive
+      memory use when checking or showing linearization of a crafted file. This fixes a security
+      vulnerability (GHSA-47qh-g4mq-h42h).
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
