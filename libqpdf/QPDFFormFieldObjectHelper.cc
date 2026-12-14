@@ -73,7 +73,7 @@ FormNode::root_field(bool* is_different)
     auto rf = *this;
     size_t depth = 0; // Don't bother with loop detection until depth becomes suspicious
     QPDFObjGen::set seen;
-    while (rf.Parent() && (++depth < 10 || seen.add(rf))) {
+    while (rf.Parent() && (++depth < 10 || seen.add(rf)) && depth <= max_depth) {
         rf = rf.Parent();
         if (is_different) {
             *is_different = true;
@@ -97,7 +97,7 @@ FormNode::inherited(std::string const& name, bool acroform) const
     auto node = *this;
     QPDFObjGen::set seen;
     size_t depth = 0; // Don't bother with loop detection until depth becomes suspicious
-    while (node.Parent() && (++depth < 10 || seen.add(node))) {
+    while (node.Parent() && (++depth < 10 || seen.add(node)) && depth <= max_depth) {
         node = node.Parent();
         if (auto const& result = node[name]) {
             return {result};
@@ -152,7 +152,7 @@ FormNode::fully_qualified_name() const
     auto node = *this;
     QPDFObjGen::set seen;
     size_t depth = 0; // Don't bother with loop detection until depth becomes suspicious
-    while (node && (++depth < 10 || seen.add(node))) {
+    while (node && (++depth < 10 || seen.add(node)) && depth <= max_depth + 1) {
         if (auto T = node.T()) {
             if (!result.empty()) {
                 result.insert(0, 1, '.');

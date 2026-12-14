@@ -9,7 +9,7 @@ require TestDriver;
 
 my $td = new TestDriver('qutil');
 
-my $n_tests = 5;
+my $n_tests = 6;
 
 $td->runtest("QUtil",
              {$td->COMMAND => "qutil"},
@@ -46,6 +46,11 @@ $td->runtest("util::to",
 $td->runtest("util::string_to_double",
              {$td->COMMAND => "util 2 -"},
              {$td->STRING => "test 2 done\n", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("util::create_new_file",
+             {$td->COMMAND => "util 3 -"},
+             {$td->STRING => "test 3 done\n", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
 $td->report($n_tests);

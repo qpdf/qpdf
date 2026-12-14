@@ -527,7 +527,7 @@ This commit fixed the awful problem introduced in 313ba081:
 Note that the fix dangling references commit had a much worse impact prior to removing the outline
 preservation, so I also measured its impact in isolation.
 
-A few important lessons (in README-maintainer)
+A few important lessons (in CONTRIBUTING.md)
 
 * Indirection through PointerHolder<Members> is expensive, and should not be used for things that
   are created and destroyed frequently such as QPDFObjectHandle and QPDFObject.

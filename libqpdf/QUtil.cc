@@ -26,6 +26,7 @@
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <sys/stat.h>
 #ifndef QPDF_NO_WCHAR_T
 # include <cwchar>
 #endif
@@ -33,9 +34,9 @@
 # define WIN32_LEAN_AND_MEAN
 # include <direct.h>
 # include <io.h>
+# include <share.h>
 # include <windows.h>
 #else
-# include <sys/stat.h>
 # include <unistd.h>
 #endif
 #ifdef HAVE_MALLOC_INFO
@@ -534,6 +535,45 @@ QUtil::safe_fopen(char const* filename, char const* mode)
 #else
     f = fopen_wrapper(std::string("open ") + filename, fopen(filename, mode));
 #endif
+    return f;
+}
+
+FILE*
+util::create_new_file(char const* filename)
+{
+#ifdef _WIN32
+    auto wfilename = win_convert_filename(filename);
+    int flags = _O_CREAT | _O_EXCL | _O_RDWR | _O_BINARY;
+# ifdef _MSC_VER
+    int fd = -1;
+    errno_t err = _wsopen_s(&fd, wfilename.get(), flags, _SH_DENYNO, _S_IREAD | _S_IWRITE);
+    if (err != 0) {
+        errno = err;
+    }
+# else
+    int fd = _wopen(wfilename.get(), flags, _S_IREAD | _S_IWRITE);
+# endif
+#else
+    int fd = open(filename, O_CREAT | O_EXCL | O_RDWR, 0666);
+#endif
+    if (fd == -1) {
+        QUtil::throw_system_error("create "s + filename);
+    }
+#ifdef _WIN32
+    FILE* f = _fdopen(fd, "wb+");
+#else
+    FILE* f = fdopen(fd, "wb+");
+#endif
+    if (!f) {
+        int saved_errno = errno;
+#ifdef _WIN32
+        _close(fd);
+#else
+        close(fd);
+#endif
+        errno = saved_errno;
+        QUtil::throw_system_error("open "s + filename);
+    }
     return f;
 }
 

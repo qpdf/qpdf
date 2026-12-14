@@ -26,7 +26,7 @@ Pl_Buffer::Pl_Buffer(char const* identifier, Pipeline* next) :
 {
 }
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 Pl_Buffer::~Pl_Buffer() = default;
 
 void

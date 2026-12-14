@@ -19,8 +19,7 @@
 // /Pages and /Page) and deal with duplicate pages, it's just as complex and less efficient than
 // what's here. So, in spite of the fact that a const reference is returned, the current code is
 // fine and does not need to be replaced. A partial implementation of QPDFPagesTree is in github in
-// attic in case there is ever a reason to resurrect it. There are additional notes in
-// README-maintainer, which also refers to this comment.
+// attic in case there is ever a reason to resurrect it.
 
 // The goal of this code is to ensure that the all_pages vector, which users may have a reference
 // to, and the pageobj_to_pages_pos map, which users will not have access to, remain consistent

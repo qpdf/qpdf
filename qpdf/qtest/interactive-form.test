@@ -26,7 +26,7 @@ my @form_tests = (
     'form-document-defaults',
     );
 
-my $n_tests = scalar(@form_tests) + 8;
+my $n_tests = scalar(@form_tests) + 9;
 
 # Many of the form*.pdf files were created by converting the
 # LibreOffice document storage/form.odt to PDF and then manually
@@ -77,6 +77,12 @@ $td->runtest("remove-acroform",
 $td->runtest("compare files",
              {$td->FILE => "a.pdf"},
              {$td->FILE => "remove-acroform-out.pdf"});
+
+# The name of a field below a /Parent chain deeper than qpdf follows
+$td->runtest("long /Parent chain",
+             {$td->COMMAND => "test_driver 103 issue-5fxp.pdf 114"},
+             {$td->FILE => "issue-5fxp.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
 
 cleanup();
 $td->report($n_tests);

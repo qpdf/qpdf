@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('bound-checks');
 
-my $n_tests = 6;
+my $n_tests = 9;
 
 $td->runtest("bounds check linearization data 1",
              {$td->COMMAND => "qpdf --check linearization-bounds-1.pdf"},
@@ -52,6 +52,23 @@ $td->runtest("page shared object count bounded by object count",
              {$td->COMMAND =>
                   "qpdf --check linearization-page-nshared-objects.pdf"},
              {$td->FILE => "linearization-page-nshared-objects.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# Counts that are each within bounds but whose sum is too large
+$td->runtest("shared object group sizes bounded by object count",
+             {$td->COMMAND => "qpdf --check issue-xp7qa.pdf"},
+             {$td->FILE => "issue-xp7qa.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("page object counts bounded by object count",
+             {$td->COMMAND => "qpdf --check issue-xp7qb.pdf"},
+             {$td->FILE => "issue-xp7qb.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# With a zero-width identifier, a page can name only one shared object group
+$td->runtest("page shared object count bounded by identifier width",
+             {$td->COMMAND => "qpdf --check issue-47qh.pdf"},
+             {$td->FILE => "issue-47qh.out",
               $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 

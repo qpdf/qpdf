@@ -46,6 +46,9 @@ my @bug_tests = (
     ["3v42a", "object stream /Length in object stream", 3],
     ["3v42b", "object stream /N in object stream", 3],
     ["3v42c", "object stream /DecodeParms in object stream", 3],
+    ["3v42d", "stream /Length is a stream", 3],
+    ["3v42e", "stream /Length in object stream", 0],
+    ["3pf6", "empty RC4 key", 2, "--password-is-hex-key --password="],
     # When adding to this list, consider adding to CORPUS_FROM_TEST in
     # fuzz/CMakeLists.txt and updating the count in
     # fuzz/qtest/fuzz.test.
@@ -85,5 +88,25 @@ foreach my $d (@bug_tests)
                      $td->NORMALIZE_NEWLINES);
     }
 }
+
+# Each of these reads, with recovery disabled, an object whose xref offset points to another object
+# that is already in use.
+my @suppress_recovery_tests = (
+    ["m6gha", "replaced /Kids while walking pages", 2, "--check issue-m6gha.pdf"],
+    ["m6ghb", "replaced page while copying it", 3,
+     "--empty --pages issue-m6ghb.pdf -- a.pdf"],
+    ["m6ghc", "replaced /CF while reading encryption", 2, "--check issue-m6ghc.pdf"],
+    );
+$n_tests += scalar(@suppress_recovery_tests);
+foreach my $d (@suppress_recovery_tests)
+{
+    my ($n, $description, $exit_status, $args) = @$d;
+    $td->runtest($description,
+                 {$td->COMMAND => "qpdf --suppress-recovery $args"},
+                 {$td->FILE => "issue-$n.out",
+                      $td->EXIT_STATUS => $exit_status},
+                 $td->NORMALIZE_NEWLINES);
+}
+
 cleanup();
 $td->report($n_tests);

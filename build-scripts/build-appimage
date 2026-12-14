@@ -2,7 +2,7 @@
 #
 # Any extra args are passed to the docker run command before the
 # invocation of qpdfbuild. This is useful for iterating locally as
-# described in README-maintainer.
+# described in README-developer.md.
 #
 set -ex
 pushd appimage

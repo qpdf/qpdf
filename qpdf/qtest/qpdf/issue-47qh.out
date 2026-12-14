@@ -1,0 +1,6 @@
+checking issue-47qh.pdf
+PDF Version: 1.4
+File is not encrypted
+File is linearized
+WARNING: issue-47qh.pdf: error encountered while checking linearization data: issue-47qh.pdf (linearization hint table, offset 606): page 1: number of shared objects exceeds number of distinct shared object identifiers
+qpdf: operation succeeded with warnings

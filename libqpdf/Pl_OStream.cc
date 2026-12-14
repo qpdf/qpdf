@@ -21,7 +21,7 @@ Pl_OStream::Pl_OStream(char const* identifier, std::ostream& os) :
 {
 }
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 Pl_OStream::~Pl_OStream() = default;
 
 void

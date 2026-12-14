@@ -32,7 +32,7 @@ using Config = Writer::Config;
 
 QPDFWriter::ProgressReporter::~ProgressReporter() // NOLINT (modernize-use-equals-default)
 {
-    // Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+    // Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 }
 
 QPDFWriter::FunctionProgressReporter::FunctionProgressReporter(std::function<void(int)> handler) :
@@ -43,7 +43,7 @@ QPDFWriter::FunctionProgressReporter::FunctionProgressReporter(std::function<voi
 QPDFWriter::FunctionProgressReporter::~FunctionProgressReporter() // NOLINT
                                                                   // (modernize-use-equals-default)
 {
-    // Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+    // Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 }
 
 void

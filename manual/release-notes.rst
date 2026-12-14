@@ -19,10 +19,60 @@ more detail.
 12.4.4: not yet released
   - Bug fixes
 
-    - Reject an object stream whose dictionary or filter parameters refer to an object that is
-      itself stored in an object stream, preventing a stack overflow when reading a crafted file
-      with a long chain of such object streams. The PDF specification forbids this for the object
-      stream's ``/Length``. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
+    - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
+      ``QPDF::setAttemptRecovery(false)``), don't let an object found at the wrong offset replace an
+      object that is already in use, preventing a use-after-free when reading a crafted file. This
+      bug was introduced in 12.3.0. This fixes a security vulnerability (GHSA-m6gh-7c39-8qc3).
+
+    - Prevent a stack overflow when reading a crafted file in which reading one stream requires
+      reading another, and so on, in a long chain. Reject an object stream whose dictionary or
+      filter parameters refer to an object that is itself stored in an object stream; the PDF
+      specification forbids this for the object stream's ``/Length``. Reject a stream's
+      ``/Length`` that refers to another stream. As a backstop, limit how deeply reading one object
+      may require reading others. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
+
+    - Reject an empty RC4 key, which crashed qpdf with the native and GnuTLS crypto providers when
+      reading a crafted encrypted file or using :qpdf:ref:`--password-is-hex-key` with an empty
+      key. This fixes a security vulnerability (GHSA-3pf6-p758-8f9x).
+
+    - Don't decrypt strings in objects that qpdf reads while setting up decryption, such as indirect
+      values in the encryption dictionary. The key isn't known yet at that point, so such strings
+      were decrypted with the wrong key, causing errors or garbage, including an incorrect owner
+      password check when ``/O`` was indirect. They are now read as they appear in the file.
+
+    - Bound the total number of objects in pages and in shared object groups in linearization hint
+      tables by the number of objects in the file, preventing excessive CPU and memory use when
+      checking or showing linearization of a crafted file. This fixes a security vulnerability
+      (GHSA-xp7q-h22f-3xq8).
+
+    - Bound the number of shared object groups each page lists in the linearization page offset hint
+      table by the number of distinct group identifiers the table can express, preventing excessive
+      memory use when checking or showing linearization of a crafted file. This fixes a security
+      vulnerability (GHSA-47qh-g4mq-h42h).
+
+    - Follow a form field's ``/Parent`` entries no deeper than the depth to which form fields are
+      traversed, preventing excessive CPU and memory use when processing the interactive form of a
+      crafted file. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
+
+    - Stop iterating over a name or number tree, with a warning, once a node is found to be reachable
+      through more than one parent, preventing CPU use exponential in the tree's depth when reading
+      embedded files, page labels or named destinations of a crafted file. This fixes a security
+      vulnerability (GHSA-qm2v-vcc2-w352).
+
+    - With :qpdf:ref:`--replace-input`, create the temporary output file exclusively, under a name
+      that includes random characters, so that a symbolic link planted at its name in the input file's
+      directory can't make qpdf overwrite another file. This fixes a security vulnerability
+      (GHSA-944v-4qhg-2g4m).
+
+  - Other Changes
+
+    - Some progress has been made in the source tree toward placing AI scaffolding and standard
+      files common to GitHub Open Source projects. Effort will continue in this direction to make
+      qpdf safer for AI contribution. An AI policy is forthcoming, but for now, know that qpdf
+      maintainers are meticulous about reviewing AI code. We also know that people often keep local
+      forks of qpdf for their own use. We want to make it as safe as possible for people who use AI
+      to modify qpdf to do so without breaking anything, and we want to make it more likely that
+      AI-based contributions are useful to the project. We expect to continue to iterate.
 
 12.4.3: December 5, 2026
   - Installation Changes
@@ -50,15 +100,11 @@ more detail.
 
     - Bound shared object counts in linearization hint tables by the number of objects in the
       file, preventing memory exhaustion when checking or showing linearization of a crafted file.
-      This fixes a security vulnerability (GHSA-248r-xqc3-9538). Packagers can backport the fix to
-      earlier versions by applying commit 1894bd5a3e12aafe1624d92b5eff9ad1ca6024ee, which contains
-      only this fix.
+      This fixes a security vulnerability (GHSA-248r-xqc3-9538, CVE-2026-147285).
 
     - Reject PNG predictor parameters whose row size is the maximum 32-bit value, preventing a heap
       buffer overflow when decoding a crafted stream. This bug was introduced in 12.4.0. This fixes
-      a security vulnerability (GHSA-xx67-gh88-599v). Packagers can backport the fix to earlier
-      versions by applying commit 42e2c965d7d66220ae9d81c79acff5475f57baf3, which contains only
-      this fix.
+      a security vulnerability (GHSA-xx67-gh88-599v).
 
     - ``fix-qdf``: Don't lose object streams that were not written by qpdf in QDF style
 
@@ -83,7 +129,10 @@ more detail.
     - Fix a replacement made with ``QPDF::replaceObject``, including through
       :qpdf:ref:`--update-from-json`, being silently lost when the replaced object was stored in an
       object stream that qpdf had not read yet. Reading that object stream later, for example to
-      get another object stored in it while writing, put the original object back.
+      get another object stored in it while writing, put the original object back. The same change
+      prevents a use-after-free in a crafted file where reading one object stream causes another
+      object stream to replace an object that is still in use. This fixes a security vulnerability
+      (GHSA-8gqx-h23j-2xx8), identified as such after the release.
 
     - Include many small, contributed fixes for various edge cases.
 
@@ -162,9 +211,7 @@ more detail.
 
     - Detect and warn in check linearization when the xref stream reports the object containing a
       compressed object to itself be a compressed object. This fixes a security vulnerability
-      (GHSA-32m2-2vwh-qvhw) that could cause infinite recursion or an infinite loop. Packagers
-      can backport the fix to earlier versions by applying commit
-      30284e6cbd9e7ae5d893c7e2cdac36741eded715, which contains only this fix.
+      (GHSA-32m2-2vwh-qvhw) that could cause infinite recursion or an infinite loop.
 
   - Enhancements
 

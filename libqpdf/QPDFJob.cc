@@ -3053,7 +3053,8 @@ QPDFJob::writeOutfile(QPDF& pdf)
     if (m->replace_input) {
         // Append but don't prepend to the path to generate a temporary name. This saves us from
         // having to split the path by directory and non-directory.
-        temp_out = m->infile_name() + ".~qpdf-temp#";
+        temp_out =
+            m->infile_name() + ".~qpdf-temp#" + QUtil::hex_encode(util::random_string(8)) + "#";
         // m->outfilename will be restored to 0 before temp_out goes out of scope.
         m->outfilename = temp_out;
     } else if (m->outfilename == "-") {
@@ -3064,7 +3065,11 @@ QPDFJob::writeOutfile(QPDF& pdf)
     } else {
         // Writer must have block scope so the output file will be closed after write() finishes.
         Writer w(pdf, m->w_cfg);
-        if (!m->outfilename.empty()) {
+        if (m->replace_input) {
+            // Create the temporary file exclusively, under a name that can't be predicted, so
+            // nothing planted at that path, such as a symbolic link, is written through.
+            w.setOutputFile(temp_out.data(), util::create_new_file(temp_out.data()), true);
+        } else if (!m->outfilename.empty()) {
             w.setOutputFilename(m->outfilename.data());
         } else {
             // saveToStandardOutput has already been called, but calling it again is defensive and

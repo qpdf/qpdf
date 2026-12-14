@@ -211,6 +211,9 @@ class QPDF::EncryptionParameters
   private:
     bool encrypted{false};
     bool encryption_initialized{false};
+    // Objects read while the key is being computed, such as indirect values in /Encrypt, can't be
+    // decrypted.
+    bool key_known{false};
     std::bitset<32> P_{0xfffffffc}; // Specification always requires bits 1 and 2 to be cleared.
     int encryption_V{0};
     int R_{0};
@@ -378,6 +381,9 @@ class QPDF::Doc
     inline Pages& pages();
 
     bool reconstructed_xref() const;
+
+    /// @brief The number of indirect objects the document holds, including unresolved ones.
+    size_t object_cache_size() const;
 
     QPDFAcroFormDocumentHelper&
     acroform_dh()
@@ -1314,6 +1320,8 @@ class QPDF::Members: Doc
     bool parsed{false};
     std::set<int> resolved_object_streams;
     bool in_resolve_object_stream{false};
+    // The indirect /Length of the stream being read, if any
+    QPDFObjGen stream_length_og;
 };
 
 // The Resolver class is restricted to QPDFObject and BaseHandle so that only it can resolve
@@ -1367,6 +1375,12 @@ inline bool
 QPDF::Doc::reconstructed_xref() const
 {
     return m->reconstructed_xref;
+}
+
+inline size_t
+QPDF::Doc::object_cache_size() const
+{
+    return m->obj_cache.size();
 }
 
 inline QPDF::Doc&

@@ -25,7 +25,7 @@ Pl_Count::Pl_Count(char const* identifier, Pipeline* next) :
 }
 
 Pl_Count::~Pl_Count() = default;
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in README-maintainer
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
 
 void
 Pl_Count::write(unsigned char const* buf, size_t len)

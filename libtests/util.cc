@@ -6,10 +6,13 @@
 
 #include <qpdf/QIntC.hh>
 #include <qpdf/QPDFObjectHandle.hh>
+#include <qpdf/QPDFSystemError.hh>
 #include <qpdf/QUtil.hh>
 #include <qpdf/global.hh>
 
 #include <clocale>
+#include <cstdio>
+#include <filesystem>
 #include <limits>
 
 using namespace qpdf::util;
@@ -114,6 +117,34 @@ test_2(QPDF&, char const*)
     std::setlocale(LC_ALL, "C");
 }
 
+// Test util::create_new_file
+static void
+test_3(QPDF&, char const*)
+{
+    char const* name = "util-new-file.tmp";
+    std::remove(name);
+    FILE* f = create_new_file(name);
+    fputs("new", f);
+    fclose(f);
+    assert(QUtil::read_file_into_string(name) == "new");
+    // An existing file is neither opened nor truncated.
+    assert(throws<QPDFSystemError>([&]() { create_new_file(name); }));
+    assert(QUtil::read_file_into_string(name) == "new");
+    std::remove(name);
+
+#ifndef _WIN32
+    // A symbolic link is not followed, even when its target doesn't exist.
+    char const* link = "util-link.tmp";
+    char const* target = "util-link-target.tmp";
+    std::remove(link);
+    std::remove(target);
+    std::filesystem::create_symlink(target, link);
+    assert(throws<QPDFSystemError>([&]() { create_new_file(link); }));
+    assert(!std::filesystem::exists(target));
+    std::remove(link);
+#endif
+}
+
 void
 runtest(int n, char const* filename1, char const* arg2)
 {
@@ -121,7 +152,7 @@ runtest(int n, char const* filename1, char const* arg2)
     // the test suite to see how the test is invoked to find the file
     // that the test is supposed to operate on.
 
-    std::set<int> ignore_filename = {0, 1, 2};
+    std::set<int> ignore_filename = {0, 1, 2, 3};
 
     QPDF pdf;
     std::shared_ptr<char> file_buf;
@@ -135,7 +166,7 @@ runtest(int n, char const* filename1, char const* arg2)
     }
 
     std::map<int, void (*)(QPDF&, char const*)> test_functions = {
-        {0, test_0}, {1, test_1}, {2, test_2}};
+        {0, test_0}, {1, test_1}, {2, test_2}, {3, test_3}};
 
     auto fn = test_functions.find(n);
     if (fn == test_functions.end()) {

@@ -27,6 +27,14 @@ using namespace std::literals;
 using Objects = QPDF::Doc::Objects;
 using Parser = impl::Parser;
 
+namespace
+{
+    // Resolving an object can require resolving others, such as a stream's /Length, but only to a
+    // small depth in a valid file. This limit is a backstop against unbounded recursion through
+    // paths not otherwise rejected.
+    constexpr size_t max_resolve_depth = 100;
+} // namespace
+
 QPDFXRefEntry::QPDFXRefEntry() = default;
 
 QPDFXRefEntry::QPDFXRefEntry(int type, qpdf_offset_t field1, int field2) :
@@ -1316,7 +1324,8 @@ Objects::readObject(std::string const& description, QPDFObjGen og)
     qpdf_offset_t offset = m->file->tell();
 
     StringDecrypter decrypter{&qpdf, og};
-    StringDecrypter* decrypter_ptr = m->encp->encrypted ? &decrypter : nullptr;
+    StringDecrypter* decrypter_ptr =
+        m->encp->encrypted && m->encp->key_known ? &decrypter : nullptr;
     auto object = Parser::parse(
         *m->file,
         m->last_object_description,
@@ -1329,6 +1338,11 @@ Objects::readObject(std::string const& description, QPDFObjGen og)
     }
     auto token = readToken(*m->file);
     if (object.isDictionary() && token.isWord("stream")) {
+        if (og == m->stream_length_og) {
+            // Reading this stream would mean resolving its own /Length first, so a chain of such
+            // streams could recurse without bound. A stream can't be a valid /Length anyway.
+            throw damagedPDF(offset, "object is a stream but is used as another stream's /Length");
+        }
         readStream(object, og, offset);
         token = readToken(*m->file);
     }
@@ -1351,8 +1365,23 @@ Objects::readStream(QPDFObjectHandle& object, QPDFObjGen og, qpdf_offset_t offse
 
     try {
         auto length_obj = object.getKey("/Length");
+        bool is_integer;
+        {
+            // Resolving /Length must not read a stream as the length object. See readObject.
+            struct Restore
+            {
+                QPDFObjGen& og;
+                QPDFObjGen saved;
+                ~Restore()
+                {
+                    og = saved;
+                }
+            } restore{m->stream_length_og, m->stream_length_og};
+            m->stream_length_og = length_obj.indirect() ? length_obj.id_gen() : QPDFObjGen();
+            is_integer = length_obj.isInteger();
+        }
 
-        if (!length_obj.isInteger()) {
+        if (!is_integer) {
             if (length_obj.null()) {
                 throw damagedPDF(offset, "stream dictionary lacks /Length key");
             }
@@ -1582,7 +1611,9 @@ Objects::readObjectAtOffset(
         return;
     }
 
-    if (auto oh = readObject(description, og)) {
+    // If og differs from exp_og (see above), it may already be resolved and in use. Replacing a
+    // resolved object would free its value under its users.
+    if (auto oh = readObject(description, og); oh && isUnresolved(og)) {
         // Determine the end offset of this object before and after white space.  We use these
         // numbers to validate linearization hint tables.  Offsets and lengths of objects may imply
         // the end of an object to be anywhere between these values.
@@ -1683,6 +1714,9 @@ Objects::resolve(QPDFObjGen og)
     if (m->xref_table.contains(og)) {
         QPDFXRefEntry const& entry = m->xref_table[og];
         try {
+            util::no_ci_rt_error_if(
+                m->resolving.size() > max_resolve_depth,
+                "too many nested objects needed to resolve object " + og.unparse(' '));
             switch (entry.getType()) {
             case 1:
                 // Object stored in cache by readObjectAtOffset
@@ -1910,6 +1944,10 @@ Objects::updateCache(
     object->setObjGen(&qpdf, og);
     if (isCached(og)) {
         auto& cache = m->obj_cache[og];
+        // Only replaceObject (destroy == false) may replace a resolved object. Reading one in its
+        // place would free its value under its users. Objects being resolved are excepted: resolve
+        // may have set them to null after detecting a loop.
+        qpdf_expect(!destroy || cache.object->isUnresolved() || m->resolving.contains(og));
         object->move_to(cache.object, destroy);
         cache.end_before_space = end_before_space;
         cache.end_after_space = end_after_space;

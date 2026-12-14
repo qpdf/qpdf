@@ -1,9 +1,10 @@
 # Copilot Coding Agent Instructions for qpdf
 
+[AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) take precedence over this file wherever they differ from it.
+
 ## Repository Summary
 qpdf is a command-line tool and C++ library that performs content-preserving transformations on
 PDF files. It supports linearization, encryption, page splitting/merging, and PDF file inspection.
-Version: 12.3.0.
 
 **Project Type:** C++ library and CLI tool (C++20 standard)  
 **Build System:** CMake 3.16+ with Ninja generator  
@@ -347,10 +348,3 @@ Before submitting changes:
 ### Environment Variables for Extended Tests
 - `QPDF_TEST_COMPARE_IMAGES=1`: Enable image comparison tests
 - `QPDF_LARGE_FILE_TEST_PATH=/path`: Enable large file tests (needs 11GB free)
-
-## Trust These Instructions
-These instructions have been validated against the actual repository. Only search for additional
-information if:
-- Instructions appear outdated or incomplete
-- Build commands fail unexpectedly
-- Test patterns don't match current code structure
