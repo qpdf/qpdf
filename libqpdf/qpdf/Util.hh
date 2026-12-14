@@ -163,9 +163,10 @@ namespace qpdf::util
     std::string random_string(size_t len);
 
     // Create a file and open it for reading and writing, like fopen with mode "wb+", but fail if
-    // anything, including a symbolic link, already exists at that path. Throw QPDFSystemError on
-    // failure.
-    FILE* create_new_file(char const* filename);
+    // anything, including a symbolic link, already exists at that path. The file is readable and
+    // writable only by its owner unless permissions_from is given, in which case the permissions
+    // of the file it names are copied to the new file. Throw QPDFSystemError on failure.
+    FILE* create_new_file(char const* filename, char const* permissions_from = nullptr);
 
     // Return the value of the SOURCE_DATE_EPOCH environment variable
     // (https://reproducible-builds.org/specs/source-date-epoch/), or std::nullopt if it is not

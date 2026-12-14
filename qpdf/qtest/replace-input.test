@@ -54,11 +54,13 @@ $td->runtest("check orig output",
              {$td->FILE => "auto-warn.pdf.~qpdf-orig"},
              {$td->FILE => "xref-with-short-size.pdf"});
 
-# A symbolic link planted at the temporary file's former, predictable name must not be written
-# through.
+# The remaining tests rely on POSIX file semantics.
 if (! (($^O eq 'MSWin32') || ($^O eq 'Win32') || ($^O eq 'msys') || ($^O eq 'cygwin')))
 {
-    $n_tests += 2;
+    $n_tests += 4;
+
+    # A symbolic link planted at the temporary file's former, predictable name must not be written
+    # through.
     system("cp minimal.pdf auto-symlink.pdf") == 0 or die;
     open(F, ">auto-symlink-target") or die;
     print F "untouched\n";
@@ -72,6 +74,18 @@ if (! (($^O eq 'MSWin32') || ($^O eq 'Win32') || ($^O eq 'msys') || ($^O eq 'cyg
                  {$td->FILE => "auto-symlink-target"},
                  {$td->STRING => "untouched\n"},
                  $td->NORMALIZE_NEWLINES);
+
+    # The file that takes the input file's place must not be readable by anyone who couldn't read
+    # the input file.
+    system("cp minimal.pdf auto-perms.pdf") == 0 or die;
+    chmod(0600, "auto-perms.pdf") == 1 or die;
+    $td->runtest("replace input with restricted permissions",
+                 {$td->COMMAND => "qpdf --replace-input ./auto-perms.pdf"},
+                 {$td->STRING => "", $td->EXIT_STATUS => 0},
+                 $td->NORMALIZE_NEWLINES);
+    $td->runtest("permissions preserved",
+                 {$td->STRING => sprintf("%04o\n", (stat("auto-perms.pdf"))[2] & 07777)},
+                 {$td->STRING => "0600\n"});
 }
 
 cleanup();

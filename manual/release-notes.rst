@@ -64,6 +64,12 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - With :qpdf:ref:`--replace-input`, give the file that replaces the input the input file's
+      permissions instead of the default permissions for a new file. Replacing a file that only its
+      owner could read no longer leaves its contents readable by everyone. The temporary file is
+      created accessible only to its owner, so its contents aren't exposed while it is being
+      written either.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
