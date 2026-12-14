@@ -3067,8 +3067,10 @@ QPDFJob::writeOutfile(QPDF& pdf)
         Writer w(pdf, m->w_cfg);
         if (m->replace_input) {
             // Create the temporary file exclusively, under a name that can't be predicted, so
-            // nothing planted at that path, such as a symbolic link, is written through.
-            w.setOutputFile(temp_out.data(), util::create_new_file(temp_out.data()), true);
+            // nothing planted at that path, such as a symbolic link, is written through. It takes
+            // the place of the input file, so it also takes the input file's permissions.
+            w.setOutputFile(
+                temp_out.data(), util::create_new_file(temp_out.data(), m->infile_nm()), true);
         } else if (!m->outfilename.empty()) {
             w.setOutputFilename(m->outfilename.data());
         } else {

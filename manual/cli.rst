@@ -155,7 +155,9 @@ Related Options
    writing to a new temporary file whose name is
    :file:`{infilename}.~qpdf-temp#{random}#`, where :samp:`{random}`
    is random characters, and, when done, overwriting the input file
-   with the temporary file. If there were any warnings, the original input is saved as
+   with the temporary file. The file that replaces the input is given
+   the input file's permissions. If there were any warnings, the
+   original input is saved as
    :file:`{infilename}.~qpdf-orig`. If there are errors, the input
    file is left untouched.
 

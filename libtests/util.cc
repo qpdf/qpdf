@@ -142,6 +142,26 @@ test_3(QPDF&, char const*)
     assert(throws<QPDFSystemError>([&]() { create_new_file(link); }));
     assert(!std::filesystem::exists(target));
     std::remove(link);
+
+    namespace fs = std::filesystem;
+    // Nobody but the owner can get at the new file...
+    f = create_new_file(name);
+    fclose(f);
+    assert(
+        (fs::status(name).permissions() & (fs::perms::group_all | fs::perms::others_all)) ==
+        fs::perms::none);
+    std::remove(name);
+    // ...unless the permissions of another file are copied to it.
+    char const* source = "util-perms.tmp";
+    std::remove(source);
+    f = create_new_file(source);
+    fclose(f);
+    fs::permissions(source, fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read);
+    f = create_new_file(name, source);
+    fclose(f);
+    assert(fs::status(name).permissions() == fs::status(source).permissions());
+    std::remove(name);
+    std::remove(source);
 #endif
 }
 

@@ -539,7 +539,7 @@ QUtil::safe_fopen(char const* filename, char const* mode)
 }
 
 FILE*
-util::create_new_file(char const* filename)
+util::create_new_file(char const* filename, char const* permissions_from)
 {
 #ifdef _WIN32
     auto wfilename = win_convert_filename(filename);
@@ -554,14 +554,23 @@ util::create_new_file(char const* filename)
     int fd = _wopen(wfilename.get(), flags, _S_IREAD | _S_IWRITE);
 # endif
 #else
-    int fd = open(filename, O_CREAT | O_EXCL | O_RDWR, 0666);
+    // Anyone who can write to the directory can open the file while it is being written, so start
+    // out with the narrowest permissions and widen them, if asked to, once the file exists.
+    int fd = open(filename, O_CREAT | O_EXCL | O_RDWR, 0600);
 #endif
     if (fd == -1) {
         QUtil::throw_system_error("create "s + filename);
     }
 #ifdef _WIN32
+    // Windows derives a new file's permissions from the directory it is created in rather than from
+    // the mode bits, so there is nothing to copy there.
     FILE* f = _fdopen(fd, "wb+");
 #else
+    struct stat st;
+    if (permissions_from && stat(permissions_from, &st) == 0) {
+        // Keeping the narrower permissions is the safe outcome, so don't treat failure as an error.
+        (void)fchmod(fd, st.st_mode & 07777);
+    }
     FILE* f = fdopen(fd, "wb+");
 #endif
     if (!f) {
