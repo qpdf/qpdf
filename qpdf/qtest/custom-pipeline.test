@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('custom-pipeline');
 
-my $n_tests = 2;
+my $n_tests = 4;
 
 $td->runtest("output to custom pipeline",
              {$td->COMMAND => "test_driver 33 minimal.pdf"},
@@ -23,6 +23,14 @@ $td->runtest("output to custom pipeline",
 $td->runtest("check output",
              {$td->COMMAND => "qpdf-test-compare a.pdf custom-pipeline.pdf"},
              {$td->FILE => "custom-pipeline.pdf", $td->EXIT_STATUS => 0});
+
+foreach my $phase ("write", "finish")
+{
+    $td->runtest("deterministic ID preserves the output $phase exception",
+                 {$td->COMMAND => "test_driver 33 minimal.pdf $phase"},
+                 {$td->STRING => "test 33 done\n", $td->EXIT_STATUS => 0},
+                 $td->NORMALIZE_NEWLINES);
+}
 
 cleanup();
 $td->report($n_tests);

@@ -34,6 +34,8 @@
 #include <iostream>
 #include <map>
 #include <sstream>
+#include <stdexcept>
+#include <string_view>
 
 static char const* whoami = nullptr;
 
@@ -1229,8 +1231,60 @@ test_32(QPDF& pdf, char const* arg2)
 }
 
 static void
+test_writer_output_error(QPDF& pdf, char const* phase)
+{
+    class FailingOutput: public Pipeline
+    {
+      public:
+        explicit FailingOutput(bool fail_write) :
+            Pipeline("failing test output", nullptr),
+            fail_write(fail_write)
+        {
+        }
+
+        void
+        write(unsigned char const*, size_t) override
+        {
+            if (fail_write) {
+                throw std::runtime_error("write failed");
+            }
+        }
+
+        void
+        finish() override
+        {
+            throw std::runtime_error("finish failed");
+        }
+
+      private:
+        bool fail_write;
+    };
+
+    bool fail_write = std::string_view(phase) == "write";
+    FailingOutput output(fail_write);
+    QPDFWriter writer(pdf);
+    writer.setOutputPipeline(&output);
+    writer.setDeterministicID(true);
+    try {
+        writer.write();
+    } catch (std::runtime_error const& error) {
+        auto expected = fail_write ? "write failed" : "finish failed";
+        if (std::string_view(error.what()) == expected) {
+            return;
+        }
+        throw;
+    }
+    throw std::logic_error("expected an output error");
+}
+
+static void
 test_33(QPDF& pdf, char const* arg2)
 {
+    if (arg2) {
+        test_writer_output_error(pdf, arg2);
+        return;
+    }
+
     // Test writing to a custom pipeline
     Pl_Buffer p("buffer");
     QPDFWriter w(pdf);
