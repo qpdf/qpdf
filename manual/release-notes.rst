@@ -64,6 +64,11 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - Report an incorrect password when opening an encrypted file whose ``startxref`` is more than
+      1024 bytes before the end of the file, for example because padding follows ``%%EOF``. Such a
+      file was opened with no password or a wrong password and left without a decryption key, and
+      :qpdf:ref:`--requires-password` reported that no password was required.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
