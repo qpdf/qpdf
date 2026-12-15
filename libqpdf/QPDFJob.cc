@@ -1263,8 +1263,10 @@ QPDFJob::doJSONEncrypt(Pipeline* p, bool& first, QPDF& pdf)
     }
     j_parameters.addDictionaryMember("bits", JSON::makeInt(bits));
     j_parameters.addDictionaryMember("key", key);
-    auto fix_method = [is_encrypted](QPDF::encryption_method_e& method) {
-        if (is_encrypted && method == QPDF::e_none) {
+    // Before V 4 there are no crypt filters and everything uses RC4. From V 4 on, e_none means the
+    // Identity crypt filter.
+    auto fix_method = [is_encrypted, V](QPDF::encryption_method_e& method) {
+        if (is_encrypted && V < 4 && method == QPDF::e_none) {
             method = QPDF::e_rc4;
         }
     };

@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "parameters": {
+    "decodelevel": "generalized"
+  },
+  "encrypt": {
+    "capabilities": {
+      "accessibility": true,
+      "extract": true,
+      "modify": false,
+      "modifyannotations": true,
+      "modifyassembly": false,
+      "modifyforms": true,
+      "modifyother": true,
+      "printhigh": true,
+      "printlow": true
+    },
+    "encrypted": true,
+    "ownerpasswordmatched": true,
+    "parameters": {
+      "P": -1028,
+      "R": 6,
+      "V": 5,
+      "bits": 256,
+      "filemethod": "AESv3",
+      "key": null,
+      "method": "mixed",
+      "streammethod": "none",
+      "stringmethod": "none"
+    },
+    "recovereduserpassword": null,
+    "userpasswordmatched": true
+  }
+}
