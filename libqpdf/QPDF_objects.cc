@@ -398,22 +398,25 @@ Objects::reconstruct_xref(QPDFExc& e, bool found_startxref)
     if (!found_startxref && !startxrefs.empty() && !found_objects.empty() &&
         startxrefs.back() > std::get<2>(found_objects.back())) {
         auto xref_backup{m->xref_table};
+        bool usable_xref = false;
         try {
             m->file->seek(startxrefs.back(), SEEK_SET);
             if (auto offset = QUtil::string_to_ll(readToken(*m->file).getValue().data())) {
                 read_xref(offset);
-
-                if (qpdf.getRoot().getKey("/Pages").isDictionary()) {
-                    warn(damagedPDF(
-                        "", -1, "startxref was more than 1024 bytes before end of file"));
-                    m->encp->initialize(qpdf);
-                    m->parsed = true;
-                    m->reconstructed_xref = false;
-                    return;
-                }
+                usable_xref = qpdf.getRoot().getKey("/Pages").isDictionary();
             }
         } catch (...) {
             // ok, bad luck. Do recovery.
+        }
+        if (usable_xref) {
+            warn(damagedPDF("", -1, "startxref was more than 1024 bytes before end of file"));
+            // Setting up encryption here rather than inside the catch-all above keeps an invalid
+            // password error from being discarded, which would leave the file looking as if it
+            // needed no password while also leaving it without a decryption key.
+            m->encp->initialize(qpdf);
+            m->parsed = true;
+            m->reconstructed_xref = false;
+            return;
         }
         m->xref_table = std::move(xref_backup);
     }
