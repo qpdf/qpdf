@@ -977,6 +977,11 @@ FormNode::generateTextAppearance(QPDFAnnotationObjectHelper& aoh)
     }
 
     V = (*encoder)(V, '?');
+    if (isText() && (getFlags() & ff_tx_password)) {
+        // A password field's value should not be shown, so draw one asterisk per character. Each
+        // encoder produces one byte per character.
+        V = std::string(V.size(), '*');
+    }
 
     std::vector<std::string> opt;
     if (isChoice() && (getFlags() & ff_ch_combo) == 0) {
