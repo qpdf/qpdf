@@ -64,6 +64,11 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - Report an invalid password for a file whose ``startxref`` is more than 1024 bytes before
+      the end of the file. Such a file is read by re-reading the ``startxref`` that follows the
+      trailing data, and the password error from that attempt was discarded, so the file
+      appeared to need no password and was left without a decryption key.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

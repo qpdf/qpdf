@@ -20,7 +20,7 @@ my @check_encryption_password = (
     ["20-pages.pdf", "", 0, 0],
     ["20-pages.pdf", "user", 0, 3],
     );
-my $n_tests = 3 * scalar(@check_encryption_password);
+my $n_tests = 3 * scalar(@check_encryption_password) + 2;
 foreach my $d (@check_encryption_password)
 {
     my ($file, $pass, $is_encrypted, $requires_password) = @$d;
@@ -55,6 +55,32 @@ $td->runtest("password from stdin)",
                   " qpdf --check --password-file=- 20-pages.pdf"},
              {$td->FILE => "20-pages-check.out", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
+
+# An encrypted file with enough trailing data after %%EOF for startxref to fall outside the
+# window searched for it goes through the recovery path that re-reads the trailing startxref.
+# The password check has to happen on that path as well.
+{ # local scope
+    open(F, "<20-pages.pdf") or die;
+    local $/ = undef;
+    binmode F;
+    my $content = <F>;
+    close(F);
+    open(F, ">20-pages-trailing-data.pdf") or die;
+    binmode F;
+    # The padding is a comment so that it isn't read as PDF syntax.
+    print F $content, "%" . ("x" x 1200) . "\n";
+    close(F);
+}
+$td->runtest("trailing data, no password",
+             {$td->COMMAND => "qpdf --requires-password 20-pages-trailing-data.pdf"},
+             {$td->FILE => "20-pages-trailing-data.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("trailing data, correct password",
+             {$td->COMMAND => "qpdf --requires-password --password=user" .
+                  " 20-pages-trailing-data.pdf"},
+             {$td->FILE => "20-pages-trailing-data.out", $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+unlink "20-pages-trailing-data.pdf";
 
 cleanup();
 $td->report($n_tests);
