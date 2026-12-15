@@ -1,0 +1,6 @@
+checking issue-xp7qa.pdf
+PDF Version: 1.4
+File is not encrypted
+File is linearized
+WARNING: issue-xp7qa.pdf: error encountered while checking linearization data: issue-xp7qa.pdf (linearization hint table, offset 606): total size of shared object groups exceeds number of objects in file
+qpdf: operation succeeded with warnings

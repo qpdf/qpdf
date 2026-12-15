@@ -54,5 +54,25 @@ $td->runtest("check orig output",
              {$td->FILE => "auto-warn.pdf.~qpdf-orig"},
              {$td->FILE => "xref-with-short-size.pdf"});
 
+# A symbolic link planted at the temporary file's former, predictable name must not be written
+# through.
+if (! (($^O eq 'MSWin32') || ($^O eq 'Win32') || ($^O eq 'msys') || ($^O eq 'cygwin')))
+{
+    $n_tests += 2;
+    system("cp minimal.pdf auto-symlink.pdf") == 0 or die;
+    open(F, ">auto-symlink-target") or die;
+    print F "untouched\n";
+    close(F);
+    symlink("auto-symlink-target", "auto-symlink.pdf.~qpdf-temp#") or die;
+    $td->runtest("replace input with planted symbolic link",
+                 {$td->COMMAND => "qpdf --replace-input ./auto-symlink.pdf"},
+                 {$td->STRING => "", $td->EXIT_STATUS => 0},
+                 $td->NORMALIZE_NEWLINES);
+    $td->runtest("symbolic link target untouched",
+                 {$td->FILE => "auto-symlink-target"},
+                 {$td->STRING => "untouched\n"},
+                 $td->NORMALIZE_NEWLINES);
+}
+
 cleanup();
 $td->report($n_tests);

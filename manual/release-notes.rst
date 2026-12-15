@@ -12,7 +12,129 @@ Prior to version 12, file :file:`ChangeLog` contained more detail.
 From version 12 onward, please consult version control history for
 more detail.
 
+.. cSpell:ignore substract qvhw
+
 .. x.y.z: not yet released
+
+12.4.4: not yet released
+  - Bug fixes
+
+    - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
+      ``QPDF::setAttemptRecovery(false)``), don't let an object found at the wrong offset replace an
+      object that is already in use, preventing a use-after-free when reading a crafted file. This
+      bug was introduced in 12.3.0. This fixes a security vulnerability (GHSA-m6gh-7c39-8qc3).
+
+    - Prevent a stack overflow when reading a crafted file in which reading one stream requires
+      reading another, and so on, in a long chain. Reject an object stream whose dictionary or
+      filter parameters refer to an object that is itself stored in an object stream; the PDF
+      specification forbids this for the object stream's ``/Length``. Reject a stream's
+      ``/Length`` that refers to another stream. As a backstop, limit how deeply reading one object
+      may require reading others. This fixes a security vulnerability (GHSA-3v42-h8mj-8q3h).
+
+    - Reject an empty RC4 key, which crashed qpdf with the native and GnuTLS crypto providers when
+      reading a crafted encrypted file or using :qpdf:ref:`--password-is-hex-key` with an empty
+      key. This fixes a security vulnerability (GHSA-3pf6-p758-8f9x).
+
+    - Don't decrypt strings in objects that qpdf reads while setting up decryption, such as indirect
+      values in the encryption dictionary. The key isn't known yet at that point, so such strings
+      were decrypted with the wrong key, causing errors or garbage, including an incorrect owner
+      password check when ``/O`` was indirect. They are now read as they appear in the file.
+
+    - Bound the total number of objects in pages and in shared object groups in linearization hint
+      tables by the number of objects in the file, preventing excessive CPU and memory use when
+      checking or showing linearization of a crafted file. This fixes a security vulnerability
+      (GHSA-xp7q-h22f-3xq8).
+
+    - Bound the number of shared object groups each page lists in the linearization page offset hint
+      table by the number of distinct group identifiers the table can express, preventing excessive
+      memory use when checking or showing linearization of a crafted file. This fixes a security
+      vulnerability (GHSA-47qh-g4mq-h42h).
+
+    - Follow a form field's ``/Parent`` entries no deeper than the depth to which form fields are
+      traversed, preventing excessive CPU and memory use when processing the interactive form of a
+      crafted file. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
+
+    - Stop iterating over a name or number tree, with a warning, once a node is found to be reachable
+      through more than one parent, preventing CPU use exponential in the tree's depth when reading
+      embedded files, page labels or named destinations of a crafted file. This fixes a security
+      vulnerability (GHSA-qm2v-vcc2-w352).
+
+    - With :qpdf:ref:`--replace-input`, create the temporary output file exclusively, under a name
+      that includes random characters, so that a symbolic link planted at its name in the input file's
+      directory can't make qpdf overwrite another file. This fixes a security vulnerability
+      (GHSA-944v-4qhg-2g4m).
+
+  - Other Changes
+
+    - Some progress has been made in the source tree toward placing AI scaffolding and standard
+      files common to GitHub Open Source projects. Effort will continue in this direction to make
+      qpdf safer for AI contribution. An AI policy is forthcoming, but for now, know that qpdf
+      maintainers are meticulous about reviewing AI code. We also know that people often keep local
+      forks of qpdf for their own use. We want to make it as safe as possible for people who use AI
+      to modify qpdf to do so without breaking anything, and we want to make it more likely that
+      AI-based contributions are useful to the project. We expect to continue to iterate.
+
+12.4.3: December 5, 2026
+  - Installation Changes
+
+    - The Windows installers now install to an unversioned directory (``qpdf`` rather than
+      ``qpdf x.y.z``) and uninstall any previous version first, so upgrading replaces the existing
+      installation instead of installing alongside it, and a ``PATH`` entry for qpdf's ``bin``
+      directory remains valid across upgrades. Installations of earlier versions are not detected
+      and must be uninstalled separately. To keep multiple versions, use the zip distribution.
+
+    - The Windows installers accept ``/ADD_TO_PATH=user`` or ``/ADD_TO_PATH=all`` to add qpdf's
+      ``bin`` directory to the current user's or the system ``PATH``. This is mainly useful for
+      silent installs (``/S``), such as those done by winget, which skip the page where this option
+      is normally chosen and previously never modified ``PATH``.
+
+  - Enhancements
+
+    - Honor the ``SOURCE_DATE_EPOCH`` environment variable. When it is set, qpdf uses it in place
+      of the current time and generates a deterministic ID for unencrypted output. See
+      :ref:`source-date-epoch`.
+
+  - Bug fixes
+
+    - Read 32-bit linearization hint offsets as unsigned
+
+    - Bound shared object counts in linearization hint tables by the number of objects in the
+      file, preventing memory exhaustion when checking or showing linearization of a crafted file.
+      This fixes a security vulnerability (GHSA-248r-xqc3-9538, CVE-2026-147285).
+
+    - Reject PNG predictor parameters whose row size is the maximum 32-bit value, preventing a heap
+      buffer overflow when decoding a crafted stream. This bug was introduced in 12.4.0. This fixes
+      a security vulnerability (GHSA-xx67-gh88-599v).
+
+    - ``fix-qdf``: Don't lose object streams that were not written by qpdf in QDF style
+
+    - Fix regression: counting duplicated dictionary keys as token errors could cause complete loss
+      of some PDF dictionaries. This bug was introduced in 12.4.0.
+
+    - Preserve existing Flate-compressed streams when ``/Filter`` is a one-element array, just as
+      when it is a name.
+
+    - Speed up page selection with :qpdf:ref:`--pages` when the primary input has many pages.
+
+    - Normalize leading plus signs and signed leading zeros in PDF real numbers when writing JSON,
+      preserving decimal precision and producing valid JSON numeric syntax.
+
+    - Produce valid UTF-8 in JSON output for names containing byte sequences that encode UTF-16
+      surrogates or values above U+10FFFF, and for strings with an explicit UTF-8 marker whose
+      remaining bytes are not valid UTF-8. Such names are written in ``n:/pdf-syntax`` form, and
+      such strings are treated like other binary strings.
+
+    - Fix parsing of reals in locales that use `,` as the decimal separator.
+
+    - Fix a replacement made with ``QPDF::replaceObject``, including through
+      :qpdf:ref:`--update-from-json`, being silently lost when the replaced object was stored in an
+      object stream that qpdf had not read yet. Reading that object stream later, for example to
+      get another object stored in it while writing, put the original object back. The same change
+      prevents a use-after-free in a crafted file where reading one object stream causes another
+      object stream to replace an object that is still in use. This fixes a security vulnerability
+      (GHSA-8gqx-h23j-2xx8), identified as such after the release.
+
+    - Include many small, contributed fixes for various edge cases.
 
 12.4.2: September 26, 2026
   - Enhancements
@@ -88,7 +210,8 @@ more detail.
     - Avoid generating JSON with leading zeroes when converting real numbers.
 
     - Detect and warn in check linearization when the xref stream reports the object containing a
-      compressed object to itself be a compressed object.
+      compressed object to itself be a compressed object. This fixes a security vulnerability
+      (GHSA-32m2-2vwh-qvhw) that could cause infinite recursion or an infinite loop.
 
   - Enhancements
 
@@ -451,8 +574,6 @@ more detail.
 
     - There has been some refactoring of QPDFWriter including how object
       streams are written with some performance improvement.
-
-.. cSpell:ignore substract
 
 .. _r12-0-0:
 

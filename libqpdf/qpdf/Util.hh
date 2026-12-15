@@ -5,7 +5,10 @@
 
 #include <concepts>
 #include <cstdint>
+#include <cstdio>
+#include <ctime>
 #include <limits>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -158,6 +161,20 @@ namespace qpdf::util
     }
 
     std::string random_string(size_t len);
+
+    // Create a file and open it for reading and writing, like fopen with mode "wb+", but fail if
+    // anything, including a symbolic link, already exists at that path. Throw QPDFSystemError on
+    // failure.
+    FILE* create_new_file(char const* filename);
+
+    // Return the value of the SOURCE_DATE_EPOCH environment variable
+    // (https://reproducible-builds.org/specs/source-date-epoch/), or std::nullopt if it is not
+    // set. Throw std::runtime_error if it is set to something other than a non-negative decimal
+    // integer that fits in time_t.
+    std::optional<time_t> source_date_epoch();
+
+    // Locale-independent equivalent of strtod. Returns std::nullopt if `str` can't be converted.
+    std::optional<double> string_to_double(std::string const& str);
 
     // Test helpers
 

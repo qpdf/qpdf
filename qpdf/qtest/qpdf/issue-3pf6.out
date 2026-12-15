@@ -1,0 +1,4 @@
+WARNING: issue-3pf6.pdf (object 6 0, offset 828): error decrypting string for object 6,0: RC4: unsupported key length
+WARNING: issue-3pf6.pdf, stream object 4 0: error while getting stream data: RC4: unsupported key length
+WARNING: issue-3pf6.pdf, stream object 4 0: qpdf will attempt to write the damaged stream unchanged
+qpdf: error while getting stream data for 4 0 R: RC4: unsupported key length

@@ -908,6 +908,7 @@ QPDF::EncryptionParameters::initialize(QPDF& qpdf)
     if (qm.cf.password_is_hex_key()) {
         // ignore passwords in file
         encryption_key = QUtil::hex_decode(provided_password);
+        key_known = true;
         return;
     }
 
@@ -944,6 +945,7 @@ QPDF::EncryptionParameters::initialize(QPDF& qpdf)
             warn_damaged_pdf("/Perms field in encryption dictionary doesn't match expected value");
         }
     }
+    key_known = true;
 }
 
 std::string

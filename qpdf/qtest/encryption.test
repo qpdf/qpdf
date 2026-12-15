@@ -709,7 +709,7 @@ foreach my $d (@enc_key)
 }
 
 # Miscellaneous encryption tests
-$n_tests += 3;
+$n_tests += 4;
 
 $td->runtest("set encryption before set filename",
              {$td->COMMAND => "test_driver 63 minimal.pdf"},
@@ -724,6 +724,12 @@ $td->runtest("handle missing/invalid Length",
              {$td->COMMAND => "qpdf --check bad-encryption-length.pdf"},
              {$td->FILE => "bad-encryption-length.out",
                   $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# /O is an indirect object, so it is read before the key is known and must not be decrypted.
+$td->runtest("indirect value in encryption dictionary",
+             {$td->COMMAND =>
+                  "qpdf --password=o --show-encryption encrypt-indirect-o.pdf"},
+             {$td->FILE => "encrypt-indirect-o.out", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
 cleanup();

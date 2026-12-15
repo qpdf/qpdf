@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('name-number-trees');
 
-my $n_tests = 6;
+my $n_tests = 9;
 
 $td->runtest("number trees",
              {$td->COMMAND => "test_driver 46 number-tree.pdf"},
@@ -38,6 +38,18 @@ $td->runtest("nntree erase",
 $td->runtest("check file",
              {$td->FILE => "a.pdf"},
              {$td->FILE => "erase-nntree-out.pdf"});
+$td->runtest("check tree with repeated kids",
+             {$td->COMMAND => "qpdf --check issue-qm2v.pdf"},
+             {$td->FILE => "issue-qm2v-check.out", $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("iterate tree with repeated kids",
+             {$td->COMMAND => "test_driver 104 issue-qm2v.pdf"},
+             {$td->FILE => "issue-qm2v-iterate.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("iterate back and forth",
+             {$td->COMMAND => "test_driver 104 name-tree.pdf oscillate"},
+             {$td->FILE => "name-tree-oscillate.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
 
 cleanup();
 $td->report($n_tests);

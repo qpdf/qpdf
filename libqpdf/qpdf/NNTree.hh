@@ -121,6 +121,11 @@ class NNTreeIterator final
     qpdf::Dictionary node;
     int item_number{-1};
     value_type ivalue;
+    // In a tree, moving in one direction enters each node at most once, so entering more nodes
+    // than there are objects means that some node is reachable more than once. Counting is cheaper
+    // than remembering the nodes, and the count restarts when the direction changes.
+    size_t nodes_entered{0};
+    bool backward{false};
 };
 
 class NNTreeImpl final

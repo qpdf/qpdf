@@ -207,6 +207,28 @@ foreach my $f (@update_files) {
                  {$td->FILE => "$f-updated.pdf"});
 }
 
+# Object 6 is replaced before its object stream (7) is read. Writing needs
+# object 5, from the same object stream, which reads the object stream. The
+# replacement of object 6 must survive (#1814).
+$n_tests += 2;
+$td->runtest("update object in unresolved object stream",
+             {$td->COMMAND =>
+                  "qpdf update-in-unresolved-objstm.pdf a.pdf --qdf --static-id" .
+                  " --update-from-json=update-in-unresolved-objstm.json"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+$td->runtest("check update in unresolved object stream",
+             {$td->FILE => "a.pdf"},
+             {$td->FILE => "update-in-unresolved-objstm-updated.pdf"});
+
+# Updating object 7 installs a data provider that reads from the JSON input. The reference to
+# object 5 then loads that object stream before the JSON parser has finished.
+$n_tests += 1;
+$td->runtest("read an inline object stream while applying a JSON update",
+             {$td->COMMAND => "qpdf update-in-unresolved-objstm.pdf" .
+                  " --update-from-json=update-inline-objstm.json --show-object=5"},
+             {$td->STRING => "<< /Font << /F1 6 0 R >> >>\n", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
 # Exercise object description
 $n_tests += 2;
 $td->runtest("json-input object description",
