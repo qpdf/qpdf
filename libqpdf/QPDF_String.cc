@@ -17,6 +17,27 @@ is_valid_explicit_utf8(std::string const& val)
         qpdf::Name::analyzeJSONEncoding(std::string_view(val).substr(3)).first;
 }
 
+// A UTF-16 string can be represented as Unicode only if it has a whole number of code units and
+// every surrogate is part of a pair. Otherwise, converting it to UTF-8 would lose information.
+static bool
+is_valid_utf16(std::string const& val)
+{
+    if (!util::is_utf16(val) || val.size() % 2 != 0) {
+        return false;
+    }
+    bool is_le = val.at(0) == '\xff';
+    bool expect_low = false;
+    for (size_t i = 2; i < val.size(); i += 2) {
+        auto msb = static_cast<unsigned char>(val.at(is_le ? i + 1 : i));
+        auto surrogate = msb & 0xfc;
+        if (expect_low != (surrogate == 0xdc)) {
+            return false;
+        }
+        expect_low = surrogate == 0xd8;
+    }
+    return !expect_low;
+}
+
 static bool
 is_iso_latin1_printable(char ch)
 {
@@ -39,7 +60,7 @@ QPDF_String::writeJSON(int json_version, JSON::Writer& p)
         return;
     }
     // See if we can unambiguously represent as Unicode.
-    if (util::is_utf16(val)) {
+    if (is_valid_utf16(val)) {
         p << "\"u:" << JSON::Writer::encode_string(QUtil::utf16_to_utf8(val)) << "\"";
         return;
     }

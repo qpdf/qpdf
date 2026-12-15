@@ -45,7 +45,15 @@
             1e-05,
             1e12,
             "u:Explicit UTF-8 string that is not valid UTF-8",
-            "b:efbbbfeda080"
+            "b:efbbbfeda080",
+            "u:UTF-16 strings that are not valid UTF-16",
+            "b:FEFF0041D800",
+            "b:feffdc000041",
+            "b:feffd8000041",
+            "b:feff004100",
+            "b:fffe00d8",
+            "u:Valid UTF-16 surrogate pair",
+            "b:feffd83edd54"
           ],
           "/Nested": {
             "/1": {

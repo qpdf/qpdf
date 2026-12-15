@@ -88,7 +88,15 @@
         0.00001,
         1000000000000,
         "Explicit UTF-8 string that is not valid UTF-8",
-        "ï»¿í€•"
+        "ï»¿í€•",
+        "UTF-16 strings that are not valid UTF-16",
+        "A",
+        "\u0000A",
+        "A",
+        "A",
+        "",
+        "Valid UTF-16 surrogate pair",
+        "🥔"
       ],
       "/Nested": {
         "/1": {

@@ -45,7 +45,15 @@
             0.00001,
             1000000000000,
             "u:Explicit UTF-8 string that is not valid UTF-8",
-            "b:efbbbfeda080"
+            "b:efbbbfeda080",
+            "u:UTF-16 strings that are not valid UTF-16",
+            "b:feff0041d800",
+            "b:feffdc000041",
+            "b:feffd8000041",
+            "b:feff004100",
+            "b:fffe00d8",
+            "u:Valid UTF-16 surrogate pair",
+            "u:🥔"
           ],
           "/Nested": {
             "/1": {

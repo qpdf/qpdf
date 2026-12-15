@@ -64,6 +64,11 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - In JSON version 2 output, write strings that start with a UTF-16 byte order mark but aren't
+      valid UTF-16, such as strings with an unpaired surrogate or an odd number of bytes, as binary
+      strings. They were written as Unicode strings with part of their content lost, so converting
+      the JSON back to PDF changed them.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
