@@ -776,10 +776,9 @@ ValueSetter::writeAppearance()
     if (highlight) {
         write(
             "q\n0.85 0.85 0.85 rg\n" + QUtil::double_to_string(bbox.llx) + " " +
-            QUtil::double_to_string(
-                bbox.lly + dy - (tfh * (static_cast<double>(highlight_idx + 1)))) +
-            " " + QUtil::double_to_string(bbox.urx - bbox.llx) + " " +
-            QUtil::double_to_string(tfh) + " re f\nQ\n");
+            QUtil::double_to_string(dy - (tfh * (static_cast<double>(highlight_idx + 1)))) + " " +
+            QUtil::double_to_string(bbox.urx - bbox.llx) + " " + QUtil::double_to_string(tfh) +
+            " re f\nQ\n");
     }
     dy -= tf;
     write("q\nBT\n" + DA + "\n");
@@ -790,7 +789,7 @@ ValueSetter::writeAppearance()
         if (i == 0) {
             write(
                 QUtil::double_to_string(bbox.llx + static_cast<double>(dx)) + " " +
-                QUtil::double_to_string(bbox.lly + static_cast<double>(dy)) + " Td\n");
+                QUtil::double_to_string(dy) + " Td\n");
         } else {
             write("0 " + QUtil::double_to_string(-tfh) + " Td\n");
         }
