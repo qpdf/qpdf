@@ -40,6 +40,14 @@
     1000000000000
     (Explicit UTF-8 string that is not valid UTF-8)
     <efbbbfeda080>
+    (UTF-16 strings that are not valid UTF-16)
+    <feff0041d800>
+    <feffdc000041>
+    <feffd8000041>
+    <feff004100>
+    <fffe00d8>
+    (Valid UTF-16 surrogate pair)
+    <feffd83edd54>
   ]
   /Nested <<
     /1 <<
@@ -229,16 +237,16 @@ xref
 0 7
 0000000000 65535 f 
 0000000025 00000 n 
-0000008889 00000 n 
-0000008971 00000 n 
-0000009167 00000 n 
-0000009266 00000 n 
-0000009285 00000 n 
+0000009078 00000 n 
+0000009160 00000 n 
+0000009356 00000 n 
+0000009455 00000 n 
+0000009474 00000 n 
 trailer <<
   /Root 1 0 R
   /Size 7
   /ID [<42841c13bbf709d79a200fa1691836f8><31415926535897932384626433832795>]
 >>
 startxref
-9391
+9580
 %%EOF
