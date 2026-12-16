@@ -64,6 +64,11 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - When generating appearance streams for text fields and list boxes, place the text and the
+      highlighted row inside the appearance stream's bounding box when its lower edge isn't at 0.
+      Their vertical position was offset by the bounding box's lower edge, which could put them
+      outside the box, so they didn't show.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('appearance-streams');
 
-my $n_tests = 14;
+my $n_tests = 16;
 
 foreach my $f ('need-appearances2',
                'need-appearances-more',
@@ -95,6 +95,18 @@ $td->runtest("choice list with huge /BBox",
 $td->runtest("compare files",
              {$td->FILE => "a.pdf"},
              {$td->FILE => "choice-huge-bbox-out.pdf"});
+
+# The appearance streams' /BBox values don't start at the origin.
+$td->runtest("text and choice list with offset /BBox",
+             {$td->COMMAND =>
+                      "qpdf --qdf --no-original-object-ids --static-id" .
+                      " --generate-appearances" .
+                      " appearance-bbox-offset.pdf a.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("compare files",
+             {$td->FILE => "a.pdf"},
+             {$td->FILE => "appearance-bbox-offset-out.pdf"});
 
 cleanup();
 $td->report($n_tests);
