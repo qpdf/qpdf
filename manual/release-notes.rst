@@ -64,6 +64,10 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - When generating an appearance stream for a password text field, draw an asterisk for each
+      character of its value rather than the value itself, since the field's Password flag
+      indicates that the value should not be displayed.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
