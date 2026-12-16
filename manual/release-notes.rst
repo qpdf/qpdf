@@ -64,6 +64,9 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - With a deterministic ID, propagate a write error from an output pipeline whose ``finish()``
+      also throws instead of calling ``std::terminate`` while unwinding.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

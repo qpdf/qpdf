@@ -15,7 +15,7 @@ cleanup();
 
 my $td = new TestDriver('deterministic-id');
 
-my $n_tests = 40;
+my $n_tests = 41;
 
 # Do not use qpdf-test-compare in this test suite since it ignores
 # /ID[1].
@@ -144,6 +144,12 @@ foreach my $v ('potato', '-1', '12a', '99999999999999999999')
                  {$td->COMMAND => "qpdf deterministic-id-in.pdf a.pdf"},
                  {$td->STRING => "", $td->EXIT_STATUS => 0});
 }
+
+$td->runtest("write error with deterministic ID",
+             {$td->COMMAND => "test_driver 105 deterministic-id-in.pdf"},
+             {$td->STRING => "caught: write failed: disk full\ntest 105 done\n",
+                  $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
 
 cleanup();
 $td->report($n_tests);
