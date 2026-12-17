@@ -64,6 +64,10 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - Report a usage error when ``.`` is given as a file in :qpdf:ref:`--pages` together with
+      :qpdf:ref:`--empty`, since there is no primary input file for it to refer to. Previously, qpdf
+      crashed if a page range was given for ``.`` and silently selected no pages otherwise.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
