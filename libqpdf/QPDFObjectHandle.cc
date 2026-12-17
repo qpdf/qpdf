@@ -2072,12 +2072,21 @@ QPDFObjectHandle::unsafeShallowCopy()
 }
 
 void
-QPDFObjectHandle::makeDirect(uint32_t level, QPDFObjGen::set& visited, bool stop_at_streams)
+QPDFObjectHandle::makeDirect(
+    uint32_t level, QPDFObjGen::set& visited, bool stop_at_streams, size_t& budget)
 {
     static uint32_t constexpr max_nesting = 500;
     if (++level > max_nesting + 1) {
         throw std::runtime_error("QPDFObjectHandle::makeDirect exceeded maximum nesting level");
     }
+    // The visited set only covers the current path, so an indirect object shared by two
+    // parents is expanded once for every path to it. A chain of arrays that each list the
+    // next object twice would otherwise take time and memory exponential in its depth.
+    // Bound the total number of expanded objects, not just the nesting depth.
+    if (budget == 0) {
+        throw std::runtime_error("QPDFObjectHandle::makeDirect exceeded maximum object count");
+    }
+    --budget;
     assertInitialized();
 
     auto cur_og = getObjGen();
@@ -2091,7 +2100,7 @@ QPDFObjectHandle::makeDirect(uint32_t level, QPDFObjGen::set& visited, bool stop
         std::vector<QPDFObjectHandle> items;
         for (auto const& item: a) {
             items.emplace_back(item);
-            items.back().makeDirect(level, visited, stop_at_streams);
+            items.back().makeDirect(level, visited, stop_at_streams, budget);
         }
         obj = QPDFObject::create<QPDF_Array>(items);
     } else if (isDictionary()) {
@@ -2099,7 +2108,7 @@ QPDFObjectHandle::makeDirect(uint32_t level, QPDFObjGen::set& visited, bool stop
         for (auto const& [key, value]: as_dictionary(strict)) {
             if (!value.null()) {
                 items.insert({key, value});
-                items[key].makeDirect(level, visited, stop_at_streams);
+                items[key].makeDirect(level, visited, stop_at_streams, budget);
             }
         }
         obj = QPDFObject::create<QPDF_Dictionary>(items);
@@ -2122,7 +2131,8 @@ void
 QPDFObjectHandle::makeDirect(bool allow_streams)
 {
     QPDFObjGen::set visited;
-    makeDirect(0, visited, allow_streams);
+    size_t budget = 100000;
+    makeDirect(0, visited, allow_streams, budget);
 }
 
 void
