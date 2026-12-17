@@ -593,6 +593,10 @@ QPDFJob::checkConfiguration()
     if (m->replace_input && m->infile_name().empty()) {
         usage("--replace-input may not be used with --empty");
     }
+    if (m->empty_input && m->inputs.files.contains("")) {
+        // new_selection enters "." under the primary input's name, which is empty with --empty.
+        usage("--pages: \".\" may not be used with --empty");
+    }
     if (m->require_outfile && m->outfilename.empty() && !m->replace_input) {
         usage("an output file name is required; use - for standard output");
     }
