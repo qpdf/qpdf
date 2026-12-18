@@ -96,6 +96,10 @@ set(CORPUS_FROM_TEST
   issue-3v42d.pdf
   issue-3v42e.pdf
   issue-3pf6.pdf
+  issue-1804a.pdf
+  issue-1804b.pdf
+  issue-1804c.pdf
+  issue-1804d.pdf
   issue-m6gha.pdf
   issue-m6ghb.pdf
   issue-m6ghc.pdf

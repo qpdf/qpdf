@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Accept small files with large, sparse object numbers. qpdf ignored objects whose numbers
+      exceeded a third of the file size, so such files failed with errors like "unable to find page
+      tree". This limit on object numbers is now never lower than Acrobat's limit of 8,388,607
+      objects. This bug was introduced in 11.10.0.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

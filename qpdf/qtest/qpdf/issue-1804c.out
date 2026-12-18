@@ -1,0 +1,4 @@
+WARNING: issue-1804c.pdf: file is damaged
+WARNING: issue-1804c.pdf (offset 9999): xref not found
+WARNING: issue-1804c.pdf: Attempting to reconstruct cross-reference table
+qpdf: operation succeeded with warnings; resulting file may have some problems
