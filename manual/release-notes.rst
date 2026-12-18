@@ -19,6 +19,11 @@ more detail.
 12.4.4: not yet released
   - Bug fixes
 
+    - Truncate a password longer than 127 bytes before deriving ``/U``, ``/UE``, ``/O`` and ``/OE``
+      for an AES-256 encrypted file, which is what the PDF specification calls for and what qpdf
+      already did when checking a password. A file that qpdf encrypted with a longer password could
+      not be opened with that password by qpdf or by a conforming reader.
+
     - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
       ``QPDF::setAttemptRecovery(false)``), don't let an object found at the wrong offset replace an
       object that is already in use, preventing a use-after-free when reading a crafted file. This

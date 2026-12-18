@@ -32,6 +32,7 @@ static unsigned int const key_bytes = 32;
 static unsigned int const OU_key_bytes_V5 = 48;
 static unsigned int const OUE_key_bytes_V5 = 32;
 static unsigned int const Perms_key_bytes_V5 = 16;
+static size_t const max_password_bytes_V5 = 127;
 
 int
 QPDF::EncryptionData::getV() const
@@ -281,6 +282,14 @@ pad_or_truncate_password_V4(std::string password)
     }
     password.resize(key_bytes);
     return password;
+}
+
+static std::string
+truncate_password_V5(std::string const& password)
+{
+    // Step a of algorithm 2.A in ISO 32000-2 discards everything past the first
+    // max_password_bytes_V5 bytes of the UTF-8 representation of the password.
+    return password.substr(0, max_password_bytes_V5);
 }
 
 static std::string
@@ -593,8 +602,7 @@ Encryption::check_user_password_V5(std::string const& user_password) const
 
     std::string user_data = getU().substr(0, 32);
     std::string validation_salt = getU().substr(32, 8);
-    std::string password = user_password.substr(0, 127);
-    return hash_V5(user_password.substr(0, 127), validation_salt, "") == user_data;
+    return hash_V5(truncate_password_V5(user_password), validation_salt, "") == user_data;
 }
 
 bool
@@ -632,7 +640,7 @@ Encryption::check_owner_password_V5(std::string const& owner_password) const
     std::string user_data = getU().substr(0, 48);
     std::string owner_data = getO().substr(0, 32);
     std::string validation_salt = getO().substr(32, 8);
-    return hash_V5(owner_password.substr(0, 127), validation_salt, user_data) == owner_data;
+    return hash_V5(truncate_password_V5(owner_password), validation_salt, user_data) == owner_data;
 }
 
 bool
@@ -683,7 +691,7 @@ Encryption::recover_encryption_key_with_password(
     // profile of stringprep (RFC 3454) and then convert the result to UTF-8.
 
     perms_valid = false;
-    std::string key_password = password.substr(0, 127);
+    std::string key_password = truncate_password_V5(password);
     std::string key_salt;
     std::string user_data;
     std::string encrypted_file_key;
@@ -1181,18 +1189,20 @@ QPDF::compute_encryption_parameters_V5(
 std::string
 Encryption::compute_encryption_parameters_V5(char const* user_password, char const* owner_password)
 {
+    auto const user = truncate_password_V5(user_password);
+    auto const owner = truncate_password_V5(owner_password);
     auto out_encryption_key = util::random_string(key_bytes);
     // Algorithm 8 from the PDF 2.0
     auto validation_salt = util::random_string(8);
     auto key_salt = util::random_string(8);
-    U = hash_V5(user_password, validation_salt, "").append(validation_salt).append(key_salt);
-    auto intermediate_key = hash_V5(user_password, key_salt, "");
+    U = hash_V5(user, validation_salt, "").append(validation_salt).append(key_salt);
+    auto intermediate_key = hash_V5(user, key_salt, "");
     UE = process_with_aes(intermediate_key, true, out_encryption_key);
     // Algorithm 9 from the PDF 2.0
     validation_salt = util::random_string(8);
     key_salt = util::random_string(8);
-    O = hash_V5(owner_password, validation_salt, U) + validation_salt + key_salt;
-    intermediate_key = hash_V5(owner_password, key_salt, U);
+    O = hash_V5(owner, validation_salt, U) + validation_salt + key_salt;
+    intermediate_key = hash_V5(owner, key_salt, U);
     OE = process_with_aes(intermediate_key, true, out_encryption_key);
     // Algorithm 10 from the PDF 2.0
     Perms = process_with_aes(out_encryption_key, true, compute_Perms_value_V5_clear());
