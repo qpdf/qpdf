@@ -49,6 +49,10 @@ my @bug_tests = (
     ["3v42d", "stream /Length is a stream", 3],
     ["3v42e", "stream /Length in object stream", 0],
     ["3pf6", "empty RC4 key", 2, "--password-is-hex-key --password="],
+    ["1804a", "sparse object ids in small file", 0],
+    ["1804b", "sparse object ids with xref stream", 0],
+    ["1804c", "sparse object ids during xref recovery", 3],
+    ["1804d", "object ids above limit in small file", 2],
     # When adding to this list, consider adding to CORPUS_FROM_TEST in
     # fuzz/CMakeLists.txt and updating the count in
     # fuzz/qtest/fuzz.test.

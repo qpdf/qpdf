@@ -64,6 +64,11 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - Accept small files with large, sparse object numbers. qpdf ignored objects whose numbers
+      exceeded a third of the file size, so such files failed with errors like "unable to find page
+      tree". This limit on object numbers is now never lower than Acrobat's limit of 8,388,607
+      objects. This bug was introduced in 11.10.0.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

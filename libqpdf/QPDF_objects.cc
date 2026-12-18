@@ -242,10 +242,13 @@ Objects::parse(char const* password)
     m->file->seek(0, SEEK_END);
     qpdf_offset_t end_offset = m->file->tell();
     m->xref_table_max_offset = end_offset;
-    // Sanity check on object ids. All objects must appear in xref table / stream. In all realistic
-    // scenarios at least 3 bytes are required.
-    if (m->xref_table_max_id > m->xref_table_max_offset / 3) {
-        m->xref_table_max_id = static_cast<int>(m->xref_table_max_offset / 3);
+    // Sanity check on object ids. Tables indexed by object id are sized by the largest id, so
+    // ignore impossibly large ids. Every object takes at least 3 bytes, but object numbers may be
+    // sparse, so a small file can legitimately use large ids. Don't set the limit lower than
+    // Acrobat's, which PDF 1.7 (Annex C) gives as the maximum number of indirect objects.
+    auto max_id = std::max(m->xref_table_max_offset / 3, qpdf_offset_t{8'388'607});
+    if (m->xref_table_max_id > max_id) {
+        m->xref_table_max_id = static_cast<int>(max_id);
     }
     qpdf_offset_t start_offset = (end_offset > 1054 ? end_offset - 1054 : 0);
     PatternFinder sf(*this, &Objects::findStartxref);

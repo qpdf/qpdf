@@ -1,0 +1,8 @@
+WARNING: issue-1804d.pdf: file is damaged
+WARNING: issue-1804d.pdf (offset 9999): xref not found
+WARNING: issue-1804d.pdf: Attempting to reconstruct cross-reference table
+WARNING: issue-1804d.pdf: ignoring object with impossibly large id 8388608
+WARNING: issue-1804d.pdf (xref stream, offset 382): object stream id 8388608 for object 2 is impossibly large
+WARNING: issue-1804d.pdf (xref stream, offset 382): object stream id 8388608 for object 3 is impossibly large
+WARNING: object 2 0: operation for dictionary attempted on object of type null: returning false for a key containment request
+qpdf: issue-1804d.pdf: root of pages tree has no /Kids array
