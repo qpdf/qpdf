@@ -66,6 +66,9 @@ more detail.
 
   - Other Changes
 
+    - Clarify in the manual and command-line help that :qpdf:ref:`--annotate`, :qpdf:ref:`--form`,
+      and :qpdf:ref:`--modify` must appear between :qpdf:ref:`--encrypt` and its terminating ``--``.
+
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
       files common to GitHub Open Source projects. Effort will continue in this direction to make
       qpdf safer for AI contribution. An AI policy is forthcoming, but for now, know that qpdf
