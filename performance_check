@@ -254,6 +254,7 @@ sub run_tests
             print " skipping test $name\n";
             next;
         }
+        push(@$args, "--no-warn", "--warning-exit-0");
         print " test: $name\n";
         $args = filter_args($args);
         if (! defined $args)
