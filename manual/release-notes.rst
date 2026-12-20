@@ -16,7 +16,7 @@ more detail.
 
 .. x.y.z: not yet released
 
-12.4.4: not yet released
+12.4.4: December 20, 2026
   - Bug fixes
 
     - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
