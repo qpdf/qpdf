@@ -6,6 +6,7 @@
 #include <qpdf/QPDF.hh>
 
 #include <qpdf/BufferInputSource.hh>
+#include <qpdf/Pipeline.hh>
 #include <qpdf/Pl_Buffer.hh>
 #include <qpdf/Pl_Discard.hh>
 #include <qpdf/Pl_Flate.hh>
@@ -3759,6 +3760,49 @@ test_105(QPDF& pdf, char const* arg2)
     }
 }
 
+class FailingPipeline: public Pipeline
+{
+  public:
+    FailingPipeline() :
+        Pipeline("failing", nullptr)
+    {
+    }
+    void
+    write(unsigned char const*, size_t len) override
+    {
+        pending += len;
+        if (pending > 1000) {
+            throw std::runtime_error("write failed: disk full");
+        }
+    }
+    void
+    finish() override
+    {
+        if (pending > 1000) {
+            throw std::runtime_error("flush failed: disk full");
+        }
+    }
+
+  private:
+    size_t pending{0};
+};
+
+static void
+test_106(QPDF& pdf, char const* arg2)
+{
+    // A deterministic ID keeps an MD5 popper active during the write. A write error whose
+    // finish() also fails must propagate the write error instead of terminating.
+    FailingPipeline out;
+    QPDFWriter w(pdf);
+    w.setOutputPipeline(&out);
+    w.setDeterministicID(true);
+    try {
+        w.write();
+    } catch (std::exception& e) {
+        std::cout << "caught: " << e.what() << '\n';
+    }
+}
+
 void
 runtest(int n, char const* filename1, char const* arg2)
 {
@@ -3861,7 +3905,7 @@ runtest(int n, char const* filename1, char const* arg2)
         {90, test_90},   {91, test_91},   {92, test_92},   {93, test_93},   {94, test_94},
         {95, test_95},   {96, test_96},   {97, test_97},   {98, test_98},   {99, test_99},
         {100, test_100}, {101, test_101}, {102, test_102}, {103, test_103}, {104, test_104},
-        {105, test_105}};
+        {105, test_105}, {106, test_106}};
 
     auto fn = test_functions.find(n);
     if (fn == test_functions.end()) {

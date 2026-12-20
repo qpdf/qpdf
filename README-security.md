@@ -60,12 +60,56 @@ For a bug that looks exploitable beyond a crash, such as a controllable heap ove
 
 - Once the fix is on main, add a "Fix" section to the advisory's description, before the proof of concept: "Fixed by commit <full hash> (<commit title>). The fix will be in the next qpdf release, expected soon; its version will be added here at that time. <What the fix does.> Notes for packagers: the fix is that single commit, which can be backported to earlier versions. Its code changes apply cleanly to <versions>; conflicts are limited to release notes and the test suite." Check the backport claim by cherry-picking the commit onto earlier release tags. Correct the reporter's description where the analysis found otherwise, such as the root cause or the affected versions.
 
-- Right after the release that contains the fix is out, set the patched version and publish the advisory.
+- Wait until after the release that contains the fix is out to publish using the procedure in [After Release](#after-release).
 
 - Comment to the reporter when triage concludes (confirmed, duplicate, already fixed, or not a vulnerability, and why), when the fix is on main (naming the commit), and when the advisory is published.
 
-### At Release
+### Release Preparation
 
 When a release is prepared, first re-read every advisory we have treated as done: fixed on main, closed, or published since the previous release. Look for comments, and changes to the description, made after we last acted on it. Reporters often add information after a fix, and a fix can turn out to be incomplete. An advisory with such news isn't done. Resolve the news before the release, or hold that advisory back from publication and bring it to the maintainer. A published advisory whose fix turns out to be incomplete also goes to the maintainer.
 
-Then every advisory fixed since the previous release has its release-note bullet, with its CVE if it has one, and its advisory has its Fix section and a correct affected range. After the release is out, each such advisory's Fix section names the release, its patched version is set, it is published, and its reporter has been told.
+To find those advisories, list them all:
+
+```
+gh api --paginate 'repos/qpdf/qpdf/security-advisories?per_page=100'
+```
+
+The ones treated as done are those in state `draft` whose description has a Fix section, and those whose `closed_at` or `published_at` is later than the previous release's tag. Read each one's comments with `gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID>/comments`: a comment by anyone else after our last one is news. The API keeps no history of the description, so when `updated_at` is later than our last comment, read the description for anything added since the Fix section was written.
+
+Then every advisory fixed since the previous release has its release-note bullet, with its CVE if it has one, and its advisory has its Fix section and a correct affected range. These are the advisories in state `draft` with a Fix section. Check that each has a bullet in the next release's section of `manual/release-notes.rst`, and that each GHSA ID in that section belongs to one of them. Check whether GitHub has assigned a CVE with
+
+```
+gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID> --jq .cve_id
+```
+
+Also search https://www.cve.org for qpdf: other CVE Numbering Authorities sometimes assign one without telling us. If one has been assigned, add it to the advisory's release-note bullet.
+
+### After Release
+
+When the release is out, for each advisory fixed in it:
+
+- In its Fix section, replace "The fix will be in the next qpdf release, expected soon; its version will be added here at that time." with "The fix is in qpdf <version>." Save the edited description to a file and upload it:
+
+  ```
+  gh api -X PATCH repos/qpdf/qpdf/security-advisories/<GHSA-ID> -F description=@<file>
+  ```
+
+- Set its patched version to the release's version:
+
+  ```
+  gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID> \
+      --jq '{vulnerabilities: .vulnerabilities | map(.patched_versions = "<version>")}' |
+    gh api -X PATCH repos/qpdf/qpdf/security-advisories/<GHSA-ID> --input -
+  ```
+
+- Publish it:
+
+  ```
+  gh api -X PATCH repos/qpdf/qpdf/security-advisories/<GHSA-ID> -f state=published
+  ```
+
+- Tell its reporter that it is published and which release has the fix:
+
+  ```
+  gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID>/comments -f body=<comment>
+  ```

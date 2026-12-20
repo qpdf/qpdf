@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <concepts>
 #include <cstdlib>
+#include <exception>
 #include <stdexcept>
 #include <tuple>
 
@@ -215,13 +216,15 @@ namespace
 
       private:
         void
-        pop(unsigned long stack_id)
+        pop(unsigned long stack_id, bool finish = true)
         {
             if (!stack_id) {
                 return;
             }
             qpdf_assert_debug(stack.size() >= 2);
-            top->finish();
+            if (finish) {
+                top->finish();
+            }
             qpdf_assert_debug(stack.back().get() == top);
             // It used to be possible for this assertion to fail if writeLinearized exits by
             // exception when deterministic ID. There are no longer any cases in which two
@@ -248,7 +251,8 @@ namespace
 Pl_stack::Popper::~Popper()
 {
     if (stack) {
-        stack->pop(stack_id);
+        // Don't call finish() again while unwinding from a write error.
+        stack->pop(stack_id, std::uncaught_exceptions() == 0);
     }
 }
 

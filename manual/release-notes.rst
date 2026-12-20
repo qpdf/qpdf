@@ -16,7 +16,7 @@ more detail.
 
 .. x.y.z: not yet released
 
-12.4.4: not yet released
+12.4.4: December 20, 2026
   - Bug fixes
 
     - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
@@ -71,6 +71,10 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - Report a usage error when ``.`` is given as a file in :qpdf:ref:`--pages` together with
+      :qpdf:ref:`--empty`, since there is no primary input file for it to refer to. Previously, qpdf
+      crashed if a page range was given for ``.`` and silently selected no pages otherwise.
+
     - When processing an interactive form, remove, with a warning, the ``/Parent`` of a field
       listed in the ``/AcroForm`` dictionary's ``/Fields`` array unless that parent lists the field
       among its ``/Kids``. Fields in ``/Fields`` are top-level fields, so such a ``/Parent`` is
@@ -79,6 +83,9 @@ more detail.
 
     - When checking linearization of a linearized file with no pages, report the file as damaged
       instead of failing with an internal error.
+
+    - With a deterministic ID, propagate a write error from an output pipeline whose ``finish()``
+      also throws instead of calling ``std::terminate`` while unwinding.
 
   - Other Changes
 
@@ -89,6 +96,10 @@ more detail.
       forks of qpdf for their own use. We want to make it as safe as possible for people who use AI
       to modify qpdf to do so without breaking anything, and we want to make it more likely that
       AI-based contributions are useful to the project. We expect to continue to iterate.
+
+    - In JSON output, report ``none`` rather than ``RC4`` for ``streammethod`` and ``stringmethod``
+      when a file with ``/V=4`` or later uses the ``/Identity`` crypt filter, matching
+      :qpdf:ref:`--show-encryption`.
 
 12.4.3: December 5, 2026
   - Installation Changes

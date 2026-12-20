@@ -108,16 +108,8 @@ of this file, but was split off to make it easier for new developers to find rel
 
 * Check for open fuzz crashes at https://oss-fuzz.com
 
-* Check the open security advisories against "At Release" in
-  [README-security.md](./README-security.md).
-
-* For each unpublished security advisory fixed in this release, check
-  whether a CVE has been assigned. `gh api
-  repos/qpdf/qpdf/security-advisories/<GHSA-ID> --jq .cve_id` shows
-  only CVEs assigned through GitHub, so also search
-  https://www.cve.org for qpdf: other CVE Numbering Authorities
-  sometimes assign one without telling us. If one has been assigned,
-  add it to the advisory's release-note bullet.
+* Check the open security advisories against "Release Preparation"
+  in [README-security.md](./README-security.md).
 
 * Check all open issues and pull requests in github and the
   sourceforge trackers. Don't forget pull
@@ -301,8 +293,9 @@ rsync -n -vrlcO $release/ sourceforge_login,qpdf@frs.sourceforge.net:/home/frs/p
 
 * Email the qpdf-announce list. Mention the email address of the release signer.
 
-* Publish the security advisories fixed in the release, as described
-  in "At Release" in [README-security.md](./README-security.md).
+* Update and publish the security advisories fixed in the release, as
+  described in "After Release" in
+  [README-security.md](./README-security.md).
 
 ## VCPKG
 
