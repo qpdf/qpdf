@@ -41,9 +41,14 @@ more detail.
       password check when ``/O`` was indirect. They are now read as they appear in the file.
 
     - Bound the total number of objects in pages and in shared object groups in linearization hint
-      tables by the number of objects in the file, preventing excessive CPU and memory use when
-      checking or showing linearization of a crafted file. This fixes a security vulnerability
-      (GHSA-xp7q-h22f-3xq8).
+      tables by the number of objects in the file, and reject a negative number of objects in a
+      page, preventing excessive CPU and memory use when checking or showing linearization of a
+      crafted file. This fixes a security vulnerability (GHSA-xp7q-h22f-3xq8).
+
+    - Stop looking for whitespace at the end of the file when checking the linearization parameter
+      ``/T``, preventing an infinite loop when checking or showing linearization of a crafted file
+      whose ``/T`` points at whitespace that ends the file. This fixes a security vulnerability
+      (GHSA-rqp2-c7cw-rpm7).
 
     - Bound the number of shared object groups each page lists in the linearization page offset hint
       table by the number of distinct group identifiers the table can express, preventing excessive
@@ -51,8 +56,10 @@ more detail.
       vulnerability (GHSA-47qh-g4mq-h42h).
 
     - Follow a form field's ``/Parent`` entries no deeper than the depth to which form fields are
-      traversed, preventing excessive CPU and memory use when processing the interactive form of a
-      crafted file. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
+      traversed, and replace a form field's fully qualified name that is longer than 4096 bytes with
+      a truncated form, with a warning, preventing excessive CPU and memory use when processing the
+      interactive form of a crafted file. The truncated form is the name's beginning, then
+      ``-qpdf-truncated-``, then its end. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
 
     - Stop iterating over a name or number tree, with a warning, once a node is found to be reachable
       through more than one parent, preventing CPU use exponential in the tree's depth when reading
@@ -63,6 +70,15 @@ more detail.
       that includes random characters, so that a symbolic link planted at its name in the input file's
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
+
+    - When processing an interactive form, remove, with a warning, the ``/Parent`` of a field
+      listed in the ``/AcroForm`` dictionary's ``/Fields`` array unless that parent lists the field
+      among its ``/Kids``. Fields in ``/Fields`` are top-level fields, so such a ``/Parent`` is
+      invalid, and following it took part of the field's fully qualified name and inherited values
+      from a field that isn't its parent.
+
+    - When checking linearization of a linearized file with no pages, report the file as damaged
+      instead of failing with an internal error.
 
   - Other Changes
 

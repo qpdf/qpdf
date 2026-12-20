@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('bound-checks');
 
-my $n_tests = 9;
+my $n_tests = 10;
 
 $td->runtest("bounds check linearization data 1",
              {$td->COMMAND => "qpdf --check linearization-bounds-1.pdf"},
@@ -69,6 +69,12 @@ $td->runtest("page object counts bounded by object count",
 $td->runtest("page shared object count bounded by identifier width",
              {$td->COMMAND => "qpdf --check issue-47qh.pdf"},
              {$td->FILE => "issue-47qh.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# Page object counts whose total is in bounds because one of them is negative
+$td->runtest("page object count not negative",
+             {$td->COMMAND => "qpdf --check issue-xp7qc.pdf"},
+             {$td->FILE => "issue-xp7qc.out",
               $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 

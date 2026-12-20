@@ -741,11 +741,18 @@ Lin::readHPageOffset(BitStream h)
             }
         }
     }
-    // Each page's objects are a range of objects not shared with any other page.
+    // Each page's objects are a range of objects not shared with any other page. The counts are
+    // read as signed values, though the hint table's are unsigned, so a crafted count can be
+    // negative. That is invalid, and it could also offset another page's count in the total.
     long long page_objects = 0;
-    for (auto const& entry: entries) {
-        page_objects += t.min_nobjects;
-        page_objects += entry.delta_nobjects;
+    for (size_t i = 0; i < entries.size(); ++i) {
+        auto count = t.min_nobjects + static_cast<long long>(entries.at(i).delta_nobjects);
+        if (count < 0) {
+            throw damagedPDF(
+                "linearization hint table",
+                "page " + std::to_string(i) + ": number of objects is negative");
+        }
+        page_objects += count;
     }
     if (std::cmp_greater(page_objects, nobjects)) {
         throw damagedPDF(
@@ -847,6 +854,9 @@ Lin::checkLinearizationInternal()
 
     // O: object number of first page
     auto const& all_pages = pages.all();
+    if (all_pages.empty()) {
+        throw damagedPDF("linearization dictionary", "linearized file has no pages");
+    }
     if (p.first_page_object != all_pages.at(0).getObjectID()) {
         linearizationWarning("first page object (/O) mismatch");
     }
@@ -870,8 +880,10 @@ Lin::checkLinearizationInternal()
     // T: offset of whitespace character preceding xref entry for object 0
     m->file->seek(p.xref_zero_offset, SEEK_SET);
     while (true) {
-        char ch;
-        m->file->read(&ch, 1);
+        char ch = 0;
+        if (m->file->read(&ch, 1) == 0) {
+            break;
+        }
         if (!(ch == ' ' || ch == '\r' || ch == '\n')) {
             m->file->seek(-1, SEEK_CUR);
             break;
@@ -881,7 +893,7 @@ Lin::checkLinearizationInternal()
         linearizationWarning(
             "space before first xref item (/T) mismatch (computed = " +
             std::to_string(objects.first_xref_item_offset()) +
-            "; file = " + std::to_string(m->file->tell()));
+            "; file = " + std::to_string(m->file->tell()) + ")");
     }
 
     // P: first page number -- Implementation note 124 says Acrobat ignores this value, so we will
