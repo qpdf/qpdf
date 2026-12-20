@@ -94,6 +94,10 @@ more detail.
       to modify qpdf to do so without breaking anything, and we want to make it more likely that
       AI-based contributions are useful to the project. We expect to continue to iterate.
 
+    - In JSON output, report ``none`` rather than ``RC4`` for ``streammethod`` and ``stringmethod``
+      when a file with ``/V=4`` or later uses the ``/Identity`` crypt filter, matching
+      :qpdf:ref:`--show-encryption`.
+
 12.4.3: December 5, 2026
   - Installation Changes
 
@@ -115,10 +119,6 @@ more detail.
       :ref:`source-date-epoch`.
 
   - Bug fixes
-
-    - In JSON output, report ``none`` rather than ``RC4`` for ``streammethod`` and
-      ``stringmethod`` when a file with V 4 or later uses the ``/Identity`` crypt filter, matching
-      :qpdf:ref:`--show-encryption`.
 
     - Read 32-bit linearization hint offsets as unsigned
 
