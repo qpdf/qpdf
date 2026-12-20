@@ -291,7 +291,16 @@ rsync -n -vrlcO $release/ sourceforge_login,qpdf@frs.sourceforge.net:/home/frs/p
   text. **Remove the relative link to README-what-to-download.md** (just
   reference the file by name).
 
-* Email the qpdf-announce list. Mention the email address of the release signer.
+* Email the qpdf-announce list. Mention the email address of the release signer. Template:
+
+```
+I have released qpdf version 12.4.x. <description>
+
+Release notes: https://qpdf.readthedocs.io/en/stable/release-notes.html
+Release: https://github.com/qpdf/qpdf/releases
+
+This release was signed by ejb@ql.org.
+```
 
 * Update and publish the security advisories fixed in the release, as
   described in "After Release" in
