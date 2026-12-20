@@ -71,6 +71,9 @@ class QPDFFormFieldObjectHelper: public QPDFObjectHelper
     QPDF_DLL
     std::string getFieldType();
 
+    // Return the fully qualified name, which joins the partial names (/T) of the field and its
+    // ancestors with periods. A name longer than qpdf supports is replaced by a truncated form that
+    // keeps its beginning and end.
     QPDF_DLL
     std::string getFullyQualifiedName();
 

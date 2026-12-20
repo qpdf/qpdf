@@ -51,8 +51,10 @@ more detail.
       vulnerability (GHSA-47qh-g4mq-h42h).
 
     - Follow a form field's ``/Parent`` entries no deeper than the depth to which form fields are
-      traversed, preventing excessive CPU and memory use when processing the interactive form of a
-      crafted file. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
+      traversed, and replace a form field's fully qualified name that is longer than 4096 bytes with
+      a truncated form, with a warning, preventing excessive CPU and memory use when processing the
+      interactive form of a crafted file. The truncated form is the name's beginning, then
+      ``-qpdf-truncated-``, then its end. This fixes a security vulnerability (GHSA-5fxp-mr4w-mq79).
 
     - Stop iterating over a name or number tree, with a warning, once a node is found to be reachable
       through more than one parent, preventing CPU use exponential in the tree's depth when reading

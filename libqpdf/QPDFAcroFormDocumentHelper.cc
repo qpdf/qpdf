@@ -463,7 +463,13 @@ AcroForm::traverseField(QPDFObjectHandle field, QPDFObjectHandle const& parent, 
             // We might be updating after a name change, so remove any old information
             name_to_fields_[old->second.name].erase(og);
         }
-        std::string name = node.fully_qualified_name();
+        bool truncated = false;
+        std::string name = node.fully_qualified_name(&truncated);
+        if (truncated) {
+            field.warn(
+                "fully qualified name of form field is longer than " +
+                std::to_string(FormNode::max_name_length) + " bytes; using a truncated name");
+        }
         fields_[og].name = name;
         name_to_fields_[name].insert(og);
     } else if (!is_annotation) {
