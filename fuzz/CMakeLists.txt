@@ -106,7 +106,8 @@ set(CORPUS_FROM_TEST
   issue-qm2v.pdf
   issue-xp7qc.pdf
   issue-rqp2.pdf
-  issue-1846.pdf)
+  issue-1846.pdf
+  linearized-no-pages.pdf)
 
 # Any file that qpdf_fuzzer should be tested with can be named
 # something.fuzz and dropped into qpdf_extra. Update count for qpdf in

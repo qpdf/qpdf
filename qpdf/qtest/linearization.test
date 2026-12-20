@@ -53,7 +53,7 @@ my @to_compare = (
     'page-outlines',
     );
 
-$n_tests += @linearized_files + 7;
+$n_tests += @linearized_files + 8;
 $n_tests += (3 * @to_linearize * 5) + (3 * @to_compare) + 3;
 
 foreach my $base (@linearized_files)
@@ -158,6 +158,11 @@ $td->runtest("compressed in compressed",
 $td->runtest("/T at end of file",
              {$td->COMMAND => "qpdf --check issue-rqp2.pdf"},
              {$td->FILE => "issue-rqp2.out", $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("linearized file with no pages",
+             {$td->COMMAND => "qpdf --check-linearization linearized-no-pages.pdf"},
+             {$td->FILE => "linearized-no-pages.out", $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 
 cleanup();

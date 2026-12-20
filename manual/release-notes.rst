@@ -77,6 +77,9 @@ more detail.
       invalid, and following it took part of the field's fully qualified name and inherited values
       from a field that isn't its parent.
 
+    - When checking linearization of a linearized file with no pages, report the file as damaged
+      instead of failing with an internal error.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard

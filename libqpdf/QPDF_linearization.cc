@@ -854,6 +854,9 @@ Lin::checkLinearizationInternal()
 
     // O: object number of first page
     auto const& all_pages = pages.all();
+    if (all_pages.empty()) {
+        throw damagedPDF("linearization dictionary", "linearized file has no pages");
+    }
     if (p.first_page_object != all_pages.at(0).getObjectID()) {
         linearizationWarning("first page object (/O) mismatch");
     }
