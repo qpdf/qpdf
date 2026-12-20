@@ -877,8 +877,10 @@ Lin::checkLinearizationInternal()
     // T: offset of whitespace character preceding xref entry for object 0
     m->file->seek(p.xref_zero_offset, SEEK_SET);
     while (true) {
-        char ch;
-        m->file->read(&ch, 1);
+        char ch = 0;
+        if (m->file->read(&ch, 1) == 0) {
+            break;
+        }
         if (!(ch == ' ' || ch == '\r' || ch == '\n')) {
             m->file->seek(-1, SEEK_CUR);
             break;

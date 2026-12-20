@@ -45,6 +45,11 @@ more detail.
       page, preventing excessive CPU and memory use when checking or showing linearization of a
       crafted file. This fixes a security vulnerability (GHSA-xp7q-h22f-3xq8).
 
+    - Stop looking for whitespace at the end of the file when checking the linearization parameter
+      ``/T``, preventing an infinite loop when checking or showing linearization of a crafted file
+      whose ``/T`` points at whitespace that ends the file. This fixes a security vulnerability
+      (GHSA-rqp2-c7cw-rpm7).
+
     - Bound the number of shared object groups each page lists in the linearization page offset hint
       table by the number of distinct group identifiers the table can express, preventing excessive
       memory use when checking or showing linearization of a crafted file. This fixes a security

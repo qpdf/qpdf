@@ -53,7 +53,7 @@ my @to_compare = (
     'page-outlines',
     );
 
-$n_tests += @linearized_files + 6;
+$n_tests += @linearized_files + 7;
 $n_tests += (3 * @to_linearize * 5) + (3 * @to_compare) + 3;
 
 foreach my $base (@linearized_files)
@@ -152,6 +152,12 @@ $td->runtest("show linearization data on failure",
 $td->runtest("compressed in compressed",
              {$td->COMMAND => "qpdf --check-linearization xref-compressed-in-compressed.pdf"},
              {$td->FILE => "xref-compressed-in-compressed.out", $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+
+# /T points at whitespace that ends the file
+$td->runtest("/T at end of file",
+             {$td->COMMAND => "qpdf --check issue-rqp2.pdf"},
+             {$td->FILE => "issue-rqp2.out", $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 
 cleanup();
