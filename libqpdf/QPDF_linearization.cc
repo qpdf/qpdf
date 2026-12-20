@@ -893,7 +893,7 @@ Lin::checkLinearizationInternal()
         linearizationWarning(
             "space before first xref item (/T) mismatch (computed = " +
             std::to_string(objects.first_xref_item_offset()) +
-            "; file = " + std::to_string(m->file->tell()));
+            "; file = " + std::to_string(m->file->tell()) + ")");
     }
 
     // P: first page number -- Implementation note 124 says Acrobat ignores this value, so we will
