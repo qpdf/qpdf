@@ -84,6 +84,9 @@ more detail.
     - When checking linearization of a linearized file with no pages, report the file as damaged
       instead of failing with an internal error.
 
+    - With a deterministic ID, propagate a write error from an output pipeline whose ``finish()``
+      also throws instead of calling ``std::terminate`` while unwinding.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
