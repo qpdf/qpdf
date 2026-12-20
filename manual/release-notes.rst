@@ -41,9 +41,9 @@ more detail.
       password check when ``/O`` was indirect. They are now read as they appear in the file.
 
     - Bound the total number of objects in pages and in shared object groups in linearization hint
-      tables by the number of objects in the file, preventing excessive CPU and memory use when
-      checking or showing linearization of a crafted file. This fixes a security vulnerability
-      (GHSA-xp7q-h22f-3xq8).
+      tables by the number of objects in the file, and reject a negative number of objects in a
+      page, preventing excessive CPU and memory use when checking or showing linearization of a
+      crafted file. This fixes a security vulnerability (GHSA-xp7q-h22f-3xq8).
 
     - Bound the number of shared object groups each page lists in the linearization page offset hint
       table by the number of distinct group identifiers the table can express, preventing excessive

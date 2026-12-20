@@ -741,11 +741,18 @@ Lin::readHPageOffset(BitStream h)
             }
         }
     }
-    // Each page's objects are a range of objects not shared with any other page.
+    // Each page's objects are a range of objects not shared with any other page. The counts are
+    // read as signed values, though the hint table's are unsigned, so a crafted count can be
+    // negative. That is invalid, and it could also offset another page's count in the total.
     long long page_objects = 0;
-    for (auto const& entry: entries) {
-        page_objects += t.min_nobjects;
-        page_objects += entry.delta_nobjects;
+    for (size_t i = 0; i < entries.size(); ++i) {
+        auto count = t.min_nobjects + static_cast<long long>(entries.at(i).delta_nobjects);
+        if (count < 0) {
+            throw damagedPDF(
+                "linearization hint table",
+                "page " + std::to_string(i) + ": number of objects is negative");
+        }
+        page_objects += count;
     }
     if (std::cmp_greater(page_objects, nobjects)) {
         throw damagedPDF(
