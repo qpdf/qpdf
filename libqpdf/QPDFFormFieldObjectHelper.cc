@@ -11,6 +11,7 @@
 #include <qpdf/QPDF_private.hh>
 #include <qpdf/QTC.hh>
 #include <qpdf/QUtil.hh>
+#include <qpdf/Util.hh>
 
 #include <algorithm>
 #include <cstdlib>
@@ -145,23 +146,137 @@ QPDFFormFieldObjectHelper::getFullyQualifiedName()
     return m->fully_qualified_name();
 }
 
-std::string
-FormNode::fully_qualified_name() const
+namespace
 {
-    std::string result;
+    // The length of a text string without its byte order mark, if any.
+    size_t
+    body_length(std::string const& text)
+    {
+        return text.size() - (util::is_utf16(text) ? 2 : util::is_explicit_utf8(text) ? 3 : 0);
+    }
+
+    // Convert up to len bytes of a text string, starting pos bytes after its byte order mark, if
+    // any, to UTF-8, as String::utf8_value converts the whole string.
+    std::string
+    to_utf8(std::string const& text, size_t pos, size_t len = std::string::npos)
+    {
+        if (util::is_utf16(text)) {
+            return QUtil::utf16_to_utf8(text.substr(0, 2) + text.substr(2 + pos, len));
+        }
+        if (util::is_explicit_utf8(text)) {
+            return text.substr(3 + pos, len);
+        }
+        return QUtil::pdf_doc_to_utf8(text.substr(pos, len));
+    }
+
+    bool
+    is_continuation_byte(char c)
+    {
+        return (static_cast<unsigned char>(c) & 0xc0) == 0x80;
+    }
+
+    // Return at most the first n bytes of s, without splitting a UTF-8 character.
+    std::string
+    utf8_prefix(std::string const& s, size_t n)
+    {
+        if (s.size() <= n) {
+            return s;
+        }
+        while (n > 0 && is_continuation_byte(s.at(n))) {
+            --n;
+        }
+        return s.substr(0, n);
+    }
+
+    // Return at most the last n bytes of s, without splitting a UTF-8 character.
+    std::string
+    utf8_suffix(std::string const& s, size_t n)
+    {
+        if (s.size() <= n) {
+            return s;
+        }
+        auto start = s.size() - n;
+        while (start < s.size() && is_continuation_byte(s.at(start))) {
+            ++start;
+        }
+        return s.substr(start);
+    }
+} // namespace
+
+std::string
+FormNode::fully_qualified_name(bool* truncated) const
+{
+    constexpr size_t end_length = max_name_length / 3;
+    // Convert this many raw bytes of a long /T for an end of the truncated form: two per UTF-8
+    // byte covers UTF-16, and the extra bytes keep a character broken at the cut out of the end.
+    constexpr size_t cut_length = 2 * end_length + 4;
+
+    std::vector<String> names; // from this field up to its root field
+    size_t raw_length = 0;
     auto node = *this;
     QPDFObjGen::set seen;
     size_t depth = 0; // Don't bother with loop detection until depth becomes suspicious
     while (node && (++depth < 10 || seen.add(node)) && depth <= max_depth + 1) {
         if (auto T = node.T()) {
+            raw_length += body_length(T.value());
+            names.emplace_back(T);
+        }
+        node = node.Parent();
+    }
+    if (!names.empty()) {
+        raw_length += names.size() - 1; // the periods
+    }
+
+    if (truncated) {
+        *truncated = false;
+    }
+    std::string first;
+    std::string last;
+    if (raw_length <= 2 * max_name_length) {
+        std::string result;
+        for (auto const& T: names) {
             if (!result.empty()) {
                 result.insert(0, 1, '.');
             }
             result.insert(0, T.utf8_value());
         }
-        node = node.Parent();
+        if (result.size() <= max_name_length) {
+            return result;
+        }
+        first = result;
+        last = result;
+    } else {
+        // The name is too long whatever its encoding, so convert only enough of it for the ends.
+        // A /T cut short is the last one an end uses, since the text next to it is missing.
+        for (auto T = names.rbegin(); T != names.rend() && first.size() < end_length; ++T) {
+            auto const& text = T->value();
+            if (!first.empty()) {
+                first += '.';
+            }
+            first += to_utf8(text, 0, cut_length);
+            if (body_length(text) > cut_length) {
+                break;
+            }
+        }
+        for (auto T = names.begin(); T != names.end() && last.size() < end_length; ++T) {
+            auto const& text = T->value();
+            auto length = body_length(text);
+            auto start = length > cut_length ? length - cut_length : 0;
+            // Start on an even byte to keep UTF-16 code units whole.
+            start += start % 2;
+            if (!last.empty()) {
+                last.insert(0, 1, '.');
+            }
+            last.insert(0, to_utf8(text, start));
+            if (start > 0) {
+                break;
+            }
+        }
     }
-    return result;
+    if (truncated) {
+        *truncated = true;
+    }
+    return utf8_prefix(first, end_length) + "-qpdf-truncated-" + utf8_suffix(last, end_length);
 }
 
 std::string

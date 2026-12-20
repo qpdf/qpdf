@@ -3601,6 +3601,22 @@ test_102(QPDF& pdf, char const* arg2)
 static void
 test_103(QPDF& pdf, char const* arg2)
 {
+    if (!arg2) {
+        // For issue-1846.pdf: constructing the document helper removes the /Parent of each field in
+        // /Fields that its parent doesn't list as a kid.
+        QPDFAcroFormDocumentHelper afdh(pdf);
+        auto name = [&pdf](int id) {
+            return QPDFFormFieldObjectHelper(pdf.getObject(id, 0)).getFullyQualifiedName();
+        };
+        assert(pdf.getObject(6, 0).getKey("/Parent").isSameObjectAs(pdf.getObject(5, 0)));
+        assert(!pdf.getObject(7, 0).hasKey("/Parent"));
+        assert(!pdf.getObject(8, 0).hasKey("/Parent"));
+        assert(name(5) == "f0");
+        assert(name(6) == "f0.f1");
+        assert(name(7) == "g0");
+        assert(name(8) == "g1");
+        return;
+    }
     // Read the field with object number arg2 through the field helper, without the document
     // helper.
     QPDFFormFieldObjectHelper ffh(pdf.getObject(QUtil::string_to_int(arg2), 0));
@@ -3641,6 +3657,105 @@ test_104(QPDF& pdf, char const* arg2)
     }
     for (auto iter = ntoh.last(); iter != ntoh.end(); --iter) {
         std::cout << "backward: " << iter->first << '\n';
+    }
+}
+
+static std::string
+repeat(std::string_view s, size_t n)
+{
+    std::string result;
+    for (size_t i = 0; i < n; ++i) {
+        result += s;
+    }
+    return result;
+}
+
+static void
+test_105(QPDF& pdf, char const* arg2)
+{
+    // Truncation of long fully qualified names. The fields are built here so that each one's
+    // partial names sit beside its expected fully qualified name.
+    using namespace std::literals;
+    std::string const marker = "-qpdf-truncated-";
+    auto fields = QPDFObjectHandle::newArray();
+    pdf.getRoot().replaceKey("/AcroForm", QPDFObjectHandle::newDictionary({{"/Fields", fields}}));
+    auto add_field = [&pdf, &fields](QPDFObjectHandle parent, std::string const& T) {
+        auto field = pdf.makeIndirectObject(
+            QPDFObjectHandle::newDictionary(
+                {{"/FT", QPDFObjectHandle::newName("/Tx")},
+                 {"/T", QPDFObjectHandle::newString(T)}}));
+        if (parent.isNull()) {
+            fields.appendItem(field);
+        } else {
+            field.replaceKey("/Parent", parent);
+            if (!parent.hasKey("/Kids")) {
+                parent.replaceKey("/Kids", QPDFObjectHandle::newArray());
+            }
+            parent.getKey("/Kids").appendItem(field);
+        }
+        return field;
+    };
+    auto null = QPDFObjectHandle::newNull();
+    std::vector<std::pair<QPDFObjectHandle, std::string>> expected;
+
+    auto at_limit = std::string(4096, 'a');
+    expected.emplace_back(add_field(null, at_limit), at_limit);
+    // UTF-16 names at the limit, which take twice as many bytes before conversion, and one over
+    expected.emplace_back(
+        add_field(null, "\xfe\xff" + repeat("\x00\x62"sv, 4096)), std::string(4096, 'b'));
+    expected.emplace_back(
+        add_field(
+            add_field(null, "\xfe\xff" + repeat("\x00\x63"sv, 2048)),
+            "\xfe\xff" + repeat("\x00\x64"sv, 2047)),
+        std::string(2048, 'c') + "." + std::string(2047, 'd'));
+    expected.emplace_back(
+        add_field(null, "\xfe\xff" + repeat("\x00\x65"sv, 4097)),
+        std::string(1365, 'e') + marker + std::string(1365, 'e'));
+    expected.emplace_back(
+        add_field(null, std::string(2000, 'x') + std::string(2097, 'y')),
+        std::string(1365, 'x') + marker + std::string(1365, 'y'));
+
+    // The ends span partial names, and the middle one is long enough to be cut before conversion.
+    auto r = add_field(null, std::string(1000, 'r'));
+    expected.emplace_back(r, std::string(1000, 'r'));
+    auto m = add_field(r, std::string(8000, 'm'));
+    expected.emplace_back(
+        m, std::string(1000, 'r') + "." + std::string(364, 'm') + marker + std::string(1365, 'm'));
+    expected.emplace_back(
+        add_field(m, std::string(1000, 'l')),
+        std::string(1000, 'r') + "." + std::string(364, 'm') + marker + std::string(364, 'm') +
+            "." + std::string(1000, 'l'));
+
+    // PDFDocEncoding 0xe9 is é, two bytes in UTF-8, so the ends must not split one.
+    expected.emplace_back(
+        add_field(null, std::string(2100, '\xe9')), repeat("é", 682) + marker + repeat("é", 682));
+
+    // UTF-16: 猫 is three bytes in UTF-8. 😀 is a surrogate pair, which the cuts before conversion
+    // break; the broken characters are in the dropped middle. An unpaired high surrogate converts
+    // to nothing.
+    expected.emplace_back(
+        add_field(null, "\xfe\xff" + repeat("\x73\x2b", 5000)),
+        repeat("猫", 455) + marker + repeat("猫", 455));
+    expected.emplace_back(
+        add_field(null, "\xfe\xff" + repeat("\xd8\x3d\xde\x00"sv, 2600)),
+        repeat("😀", 341) + marker + repeat("😀", 341));
+    expected.emplace_back(add_field(null, "\xfe\xff" + repeat("\xd8\x00"sv, 5000)), marker);
+
+    // Explicit UTF-8, where the cuts before conversion break characters
+    expected.emplace_back(
+        add_field(null, "\xef\xbb\xbf" + repeat("犬", 3000)),
+        repeat("犬", 455) + marker + repeat("犬", 455));
+
+    // A field below a field whose name is too long
+    auto p = add_field(null, std::string(5000, 'p'));
+    expected.emplace_back(p, std::string(1365, 'p') + marker + std::string(1365, 'p'));
+    expected.emplace_back(
+        add_field(p, "c"), std::string(1365, 'p') + marker + std::string(1363, 'p') + ".c");
+
+    QPDFAcroFormDocumentHelper afdh(pdf);
+    for (auto const& [field, name]: expected) {
+        assert(QPDFFormFieldObjectHelper(field).getFullyQualifiedName() == name);
+        assert(afdh.getFieldsWithQualifiedName(name) == std::set<QPDFObjGen>{field.getObjGen()});
     }
 }
 
@@ -3745,7 +3860,8 @@ runtest(int n, char const* filename1, char const* arg2)
         {85, test_85},   {86, test_86},   {87, test_87},   {88, test_88},   {89, test_89},
         {90, test_90},   {91, test_91},   {92, test_92},   {93, test_93},   {94, test_94},
         {95, test_95},   {96, test_96},   {97, test_97},   {98, test_98},   {99, test_99},
-        {100, test_100}, {101, test_101}, {102, test_102}, {103, test_103}, {104, test_104}};
+        {100, test_100}, {101, test_101}, {102, test_102}, {103, test_103}, {104, test_104},
+        {105, test_105}};
 
     auto fn = test_functions.find(n);
     if (fn == test_functions.end()) {
