@@ -3601,6 +3601,22 @@ test_102(QPDF& pdf, char const* arg2)
 static void
 test_103(QPDF& pdf, char const* arg2)
 {
+    if (!arg2) {
+        // For issue-1846.pdf: constructing the document helper removes the /Parent of each field in
+        // /Fields that its parent doesn't list as a kid.
+        QPDFAcroFormDocumentHelper afdh(pdf);
+        auto name = [&pdf](int id) {
+            return QPDFFormFieldObjectHelper(pdf.getObject(id, 0)).getFullyQualifiedName();
+        };
+        assert(pdf.getObject(6, 0).getKey("/Parent").isSameObjectAs(pdf.getObject(5, 0)));
+        assert(!pdf.getObject(7, 0).hasKey("/Parent"));
+        assert(!pdf.getObject(8, 0).hasKey("/Parent"));
+        assert(name(5) == "f0");
+        assert(name(6) == "f0.f1");
+        assert(name(7) == "g0");
+        assert(name(8) == "g1");
+        return;
+    }
     // Read the field with object number arg2 through the field helper, without the document
     // helper.
     QPDFFormFieldObjectHelper ffh(pdf.getObject(QUtil::string_to_int(arg2), 0));

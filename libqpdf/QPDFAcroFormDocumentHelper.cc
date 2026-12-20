@@ -440,6 +440,24 @@ AcroForm::traverseField(QPDFObjectHandle field, QPDFObjectHandle const& parent, 
         return true;
     }
 
+    if (depth == 0 && field.contains("/Parent")) {
+        // A field in /Fields is a root field and has no parent, but a file may also list a kid in
+        // /Fields; leave the /Parent of such a kid alone, since its name depends on it.
+        bool listed = false;
+        for (auto const& kid: Array(field["/Parent"]["/Kids"])) {
+            if (kid == field) {
+                listed = true;
+                break;
+            }
+        }
+        if (!listed) {
+            field.warn(
+                "encountered a top-level field with an invalid /Parent entry while traversing "
+                "/AcroForm; removing /Parent");
+            field.erase("/Parent");
+        }
+    }
+
     if (depth != 0 && field["/Parent"] != parent) {
         for (auto const& kid: Array(field["/Parent"]["/Kids"])) {
             if (kid == field) {

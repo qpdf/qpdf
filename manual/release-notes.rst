@@ -71,6 +71,12 @@ more detail.
       directory can't make qpdf overwrite another file. This fixes a security vulnerability
       (GHSA-944v-4qhg-2g4m).
 
+    - When processing an interactive form, remove, with a warning, the ``/Parent`` of a field
+      listed in the ``/AcroForm`` dictionary's ``/Fields`` array unless that parent lists the field
+      among its ``/Kids``. Fields in ``/Fields`` are top-level fields, so such a ``/Parent`` is
+      invalid, and following it took part of the field's fully qualified name and inherited values
+      from a field that isn't its parent.
+
   - Other Changes
 
     - Some progress has been made in the source tree toward placing AI scaffolding and standard
