@@ -1360,6 +1360,8 @@ Lin::adjusted_offset(qpdf_offset_t offset)
     return offset;
 }
 
+// The dump runs even when reading a hint table failed partway through, so the counts it read are
+// not a bound on the entries it read. Each dump below iterates over the entries themselves.
 void
 Lin::dumpHPageOffset()
 {
@@ -1379,7 +1381,7 @@ Lin::dumpHPageOffset()
          << "nbits_shared_numerator: " << t.nbits_shared_numerator << "\n"
          << "shared_denominator: " << t.shared_denominator << "\n";
 
-    for (size_t i1 = 0; i1 < linp_.npages; ++i1) {
+    for (size_t i1 = 0; i1 < t.entries.size(); ++i1) {
         HPageOffsetEntry& pe = t.entries.at(i1);
         info << "Page " << i1 << ":\n"
              << "  nobjects: " << 1LL * pe.delta_nobjects + t.min_nobjects << "\n"
@@ -1389,7 +1391,8 @@ Lin::dumpHPageOffset()
              << "  content_offset: " << 1LL * pe.delta_content_offset + t.min_content_offset << "\n"
              << "  content_length: " << 1LL * pe.delta_content_length + t.min_content_length << "\n"
              << "  nshared_objects: " << pe.nshared_objects << "\n";
-        for (size_t i2 = 0; i2 < toS(pe.nshared_objects); ++i2) {
+        auto nshared = std::min(pe.shared_identifiers.size(), pe.shared_numerators.size());
+        for (size_t i2 = 0; i2 < nshared; ++i2) {
             info << "    identifier " << i2 << ": " << pe.shared_identifiers.at(i2) << "\n";
             info << "    numerator " << i2 << ": " << pe.shared_numerators.at(i2) << "\n";
         }
@@ -1409,7 +1412,7 @@ Lin::dumpHSharedObject()
          << "min_group_length: " << t.min_group_length << "\n"
          << "nbits_delta_group_length: " << t.nbits_delta_group_length << "\n";
 
-    for (size_t i = 0; i < toS(t.nshared_total); ++i) {
+    for (size_t i = 0; i < t.entries.size(); ++i) {
         HSharedObjectEntry& se = t.entries.at(i);
         info << "Shared Object " << i << ":\n"
              << "  group length: " << 1LL * se.delta_group_length + t.min_group_length << "\n";

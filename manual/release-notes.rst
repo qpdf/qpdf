@@ -24,6 +24,10 @@ more detail.
       number of objects is not positive, preventing signed integer overflow when checking or
       showing linearization of a crafted file.
 
+    - Don't fail with an error when showing linearization of a file whose hint tables couldn't be
+      read completely. The page offset hint table dump shows only the shared object identifiers
+      that were read.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

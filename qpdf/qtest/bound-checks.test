@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('bound-checks');
 
-my $n_tests = 15;
+my $n_tests = 17;
 
 $td->runtest("bounds check linearization data 1",
              {$td->COMMAND => "qpdf --check linearization-bounds-1.pdf"},
@@ -111,6 +111,19 @@ $td->runtest("dump shared object group length sum",
                   "qpdf --show-linearization" .
                   " linearization-shared-group-length.pdf"},
              {$td->FILE => "linearization-shared-group-length-dump.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# Page 1's shared object identifiers were never read
+$td->runtest("dump page shared objects not read",
+             {$td->COMMAND => "qpdf --show-linearization issue-xp7qb.pdf"},
+             {$td->FILE => "issue-xp7qb-dump.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# No shared object group entries were read at all
+$td->runtest("dump shared object groups not read",
+             {$td->COMMAND =>
+                  "qpdf --show-linearization linearization-nshared-total.pdf"},
+             {$td->FILE => "linearization-nshared-total-dump.out",
               $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 
