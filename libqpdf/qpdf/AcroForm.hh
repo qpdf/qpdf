@@ -5,6 +5,7 @@
 #include <qpdf/QPDFObjectHelper.hh>
 #include <qpdf/QPDF_private.hh>
 
+#include <optional>
 #include <vector>
 
 class QPDFAnnotationObjectHelper;
@@ -185,11 +186,15 @@ namespace qpdf::impl
             std::set<QPDFObjGen>* new_fields = nullptr);
 
       private:
+        using FieldNames = std::map<std::string, std::set<QPDFObjGen>>;
+
         struct FieldData
         {
             std::vector<QPDFAnnotationObjectHelper> annotations;
-            std::string name;
+            std::optional<FieldNames::iterator> name_entry;
         };
+
+        void unindex_field_name(QPDFObjGen const&, FieldData const&);
 
         /// Analyzes the AcroForm structure in the PDF document and updates the internal
         /// cache with the form fields and their corresponding widget annotations.
@@ -321,9 +326,9 @@ namespace qpdf::impl
             QPDFObjectHandle stream,
             std::map<std::string, std::map<std::string, std::string>> dr_map);
 
+        FieldNames name_to_fields_;
         std::map<QPDFObjGen, FieldData> fields_;
         std::map<QPDFObjGen, QPDFFormFieldObjectHelper> annotation_to_field_;
-        std::map<std::string, std::set<QPDFObjGen>> name_to_fields_;
         std::set<QPDFObjGen> bad_fields_;
         std::set<QPDFObjGen> unnamed_fields_;
         bool cache_valid_{false};

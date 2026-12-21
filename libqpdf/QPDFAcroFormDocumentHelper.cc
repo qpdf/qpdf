@@ -184,14 +184,8 @@ AcroForm::removeFormFields(std::set<QPDFObjGen> const& to_remove)
             for (auto aoh: it->second.annotations) {
                 annotation_to_field_.erase(aoh.getObjectHandle().getObjGen());
             }
-            auto const& name = it->second.name;
-            if (!name.empty()) {
-                name_to_fields_[name].erase(og);
-                if (name_to_fields_[name].empty()) {
-                    name_to_fields_.erase(name);
-                }
-            }
-            fields_.erase(og);
+            unindex_field_name(og, it->second);
+            fields_.erase(it);
         }
     }
 
@@ -202,6 +196,18 @@ AcroForm::removeFormFields(std::set<QPDFObjGen> const& to_remove)
             fields.eraseItem(i);
         } else {
             ++i;
+        }
+    }
+}
+
+void
+AcroForm::unindex_field_name(QPDFObjGen const& og, FieldData const& data)
+{
+    if (data.name_entry && !(*data.name_entry)->first.empty()) {
+        auto entry = *data.name_entry;
+        entry->second.erase(og);
+        if (entry->second.empty()) {
+            name_to_fields_.erase(entry);
         }
     }
 }
@@ -476,11 +482,6 @@ AcroForm::traverseField(QPDFObjectHandle field, QPDFObjectHandle const& parent, 
     }
 
     if (node.T()) {
-        auto old = fields_.find(og);
-        if (old != fields_.end() && !old->second.name.empty()) {
-            // We might be updating after a name change, so remove any old information
-            name_to_fields_[old->second.name].erase(og);
-        }
         bool truncated = false;
         std::string name = node.fully_qualified_name(&truncated);
         if (truncated) {
@@ -488,8 +489,13 @@ AcroForm::traverseField(QPDFObjectHandle field, QPDFObjectHandle const& parent, 
                 "fully qualified name of form field is longer than " +
                 std::to_string(FormNode::max_name_length) + " bytes; using a truncated name");
         }
-        fields_[og].name = name;
-        name_to_fields_[name].insert(og);
+        auto& data = fields_[og];
+        auto entry = name_to_fields_.try_emplace(std::move(name)).first;
+        if (data.name_entry != entry) {
+            entry->second.insert(og);
+            unindex_field_name(og, data);
+            data.name_entry = entry;
+        }
     } else if (!is_annotation) {
         unnamed_fields_.insert(og);
     }
