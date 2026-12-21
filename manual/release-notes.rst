@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Compute sums of linearization hint table fields that the file doesn't otherwise bound, such
+      as shared object group lengths, as 64-bit values, and reject a shared object group whose
+      number of objects is not positive, preventing signed integer overflow when checking or
+      showing linearization of a crafted file.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

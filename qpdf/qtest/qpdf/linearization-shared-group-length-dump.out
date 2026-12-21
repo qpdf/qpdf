@@ -1,0 +1,67 @@
+WARNING: linearization-shared-group-length.pdf: shared object 0 length mismatch: hint table = 2147483648; computed = 143
+WARNING: linearization-shared-group-length.pdf: shared object 1 length mismatch: hint table = 2147483648; computed = 118
+WARNING: linearization-shared-group-length.pdf: shared object 2 length mismatch: hint table = 2147483648; computed = 30
+WARNING: linearization-shared-group-length.pdf: shared object 3 length mismatch: hint table = 2147483648; computed = 107
+WARNING: linearization-shared-group-length.pdf: first page object offset mismatch
+linearization-shared-group-length.pdf: linearization data:
+
+file_size: 1310
+first_page_object: 5
+first_page_end: 1085
+npages: 1
+xref_zero_offset: 1152
+first_page: 0
+H_offset: 569
+H_length: 118
+
+Page Offsets Hint Table
+
+min_nobjects: 4
+first_page_offset: 805
+nbits_delta_nobjects: 0
+min_page_length: 398
+nbits_delta_page_length: 0
+min_content_offset: 0
+nbits_delta_content_offset: 0
+min_content_length: 398
+nbits_delta_content_length: 0
+nbits_nshared_objects: 0
+nbits_shared_identifier: 3
+nbits_shared_numerator: 0
+shared_denominator: 4
+Page 0:
+  nobjects: 4
+  length: 398
+  content_offset: 0
+  content_length: 398
+  nshared_objects: 0
+
+Shared Objects Hint Table
+
+first_shared_obj: 0
+first_shared_offset: 0
+nshared_first_page: 4
+nshared_total: 4
+nbits_nobjects: 0
+min_group_length: 2147483647
+nbits_delta_group_length: 32
+Shared Object 0:
+  group length: 2147483648
+Shared Object 1:
+  group length: 2147483648
+Shared Object 2:
+  group length: 2147483648
+Shared Object 3:
+  group length: 2147483648
+
+Computed Linearization Part Assignments
+
+part 4 (root, document open):
+ 3
+part 6 (first page):
+ 5-8
+part 7 (other pages, private): none
+part 8 (other pages, shared): none
+part 9 (everything else):
+ 1
+qpdf: operation succeeded with warnings
