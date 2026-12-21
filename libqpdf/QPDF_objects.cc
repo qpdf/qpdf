@@ -1368,15 +1368,23 @@ Objects::readStream(QPDFObjectHandle& object, QPDFObjGen og, qpdf_offset_t offse
         bool is_integer;
         {
             // Resolving /Length must not read a stream as the length object. See readObject.
+            // Restore the description too, since resolving /Length may read another object.
             struct Restore
             {
                 QPDFObjGen& og;
                 QPDFObjGen saved;
+                std::string& description;
+                std::string saved_description;
                 ~Restore()
                 {
                     og = saved;
+                    description = saved_description;
                 }
-            } restore{m->stream_length_og, m->stream_length_og};
+            } restore{
+                m->stream_length_og,
+                m->stream_length_og,
+                m->last_object_description,
+                m->last_object_description};
             m->stream_length_og = length_obj.indirect() ? length_obj.id_gen() : QPDFObjGen();
             is_integer = length_obj.isInteger();
         }

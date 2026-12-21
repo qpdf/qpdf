@@ -19,6 +19,9 @@ more detail.
 12.4.4: December 20, 2026
   - Bug fixes
 
+    - Restore the object description after reading an indirect stream ``/Length`` so warnings about
+      the stream name the object containing the stream rather than the object providing the length.
+
     - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
       ``QPDF::setAttemptRecovery(false)``), don't let an object found at the wrong offset replace an
       object that is already in use, preventing a use-after-free when reading a crafted file. This
