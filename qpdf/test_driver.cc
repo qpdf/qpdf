@@ -3753,11 +3753,23 @@ test_105(QPDF& pdf, char const* arg2)
     expected.emplace_back(
         add_field(p, "c"), std::string(1365, 'p') + marker + std::string(1363, 'p') + ".c");
 
+    auto billing = add_field(null, "billing");
+    auto other_billing = add_field(null, "billing");
     QPDFAcroFormDocumentHelper afdh(pdf);
     for (auto const& [field, name]: expected) {
         assert(QPDFFormFieldObjectHelper(field).getFullyQualifiedName() == name);
         assert(afdh.getFieldsWithQualifiedName(name) == std::set<QPDFObjGen>{field.getObjGen()});
     }
+
+    assert(
+        (afdh.getFieldsWithQualifiedName("billing") ==
+         std::set<QPDFObjGen>{billing.getObjGen(), other_billing.getObjGen()}));
+    afdh.removeFormFields({billing.getObjGen()});
+    assert(
+        afdh.getFieldsWithQualifiedName("billing") ==
+        std::set<QPDFObjGen>{other_billing.getObjGen()});
+    afdh.removeFormFields({other_billing.getObjGen()});
+    assert(afdh.getFieldsWithQualifiedName("billing").empty());
 }
 
 class FailingPipeline: public Pipeline
