@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Reject a group of ASCII base-85 characters whose value is greater than 2^32-1 and a final
+      partial group of a single character when decoding an ``/ASCII85Decode`` stream. Neither can
+      be produced by encoding data, and a group above the limit was truncated to its low four
+      bytes, so such a stream decoded to bytes that no conforming reader would produce.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

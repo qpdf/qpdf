@@ -26,4 +26,20 @@ $td->runtest("newline between ~ and >",
               $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
-$td->report(3);
+$td->runtest("largest in-range group",
+             {$td->COMMAND => "echo 's8W-!~>' | ascii85 > a"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+
+$td->runtest("group value out of range",
+             {$td->COMMAND => "echo 's8W-\"~>' | ascii85"},
+             {$td->REGEXP => ".*group value out of range.*",
+              $td->EXIT_STATUS => 2});
+
+$td->runtest("final group of one character",
+             {$td->COMMAND => "echo '!!!!!!~>' | ascii85"},
+             {$td->REGEXP => ".*final group of one character.*",
+              $td->EXIT_STATUS => 2});
+
+unlink('a');
+
+$td->report(6);

@@ -75,10 +75,22 @@ Pl_ASCII85Decoder::flush()
     if (this->pos == 0) {
         return;
     }
-    unsigned long lval = 0;
+    if (this->pos == 1) {
+        // A final group of one character encodes no bytes. ISO 32000-1 section 7.4.3 requires
+        // rejecting the sequences it calls impossible combinations.
+        error = true;
+        throw std::runtime_error("final group of one character during base 85 decode");
+    }
+    unsigned long long lval = 0;
     for (int i = 0; i < 5; ++i) {
         lval *= 85;
         lval += (this->inbuf[i] - 33U);
+    }
+    if (lval > 0xffffffff) {
+        // Padding a shorter final group with 'u' can't take a valid group past this limit, so a
+        // group above it is another impossible combination.
+        error = true;
+        throw std::runtime_error("group value out of range during base 85 decode");
     }
 
     unsigned char outbuf[4];
