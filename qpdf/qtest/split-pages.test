@@ -16,7 +16,7 @@ cleanup();
 
 my $td = new TestDriver('split-pages');
 
-my $n_tests = 42;
+my $n_tests = 44;
 my $n_compare_pdfs = 2;
 
 # sp = split-pages
@@ -208,6 +208,21 @@ foreach my $d (@fo_resources)
         compare_pdfs($td, "$f.pdf", "a.pdf");
     }
 }
+
+# The pages share a resources dictionary that names a form XObject for each page. Only the form
+# XObjects that a page draws are filtered for it, so the bad content of /Fm3 only keeps page 3,
+# which draws it, from being filtered. Page 1 draws /Fm1, which has no resources and draws /Fm4
+# from the page's resources, so page 1 keeps /Fm4, and /Fm4 is filtered too.
+$td->runtest("forms drawn by other pages",
+             {$td->COMMAND =>
+                  "qpdf --empty --static-id --pages forms-drawn-by-other-pages.pdf 1-3 --" .
+                  " --remove-unreferenced-resources=yes a.pdf"},
+             {$td->FILE => "forms-drawn-by-other-pages.out", $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("check output (forms drawn by other pages)",
+             {$td->COMMAND =>
+                  "qpdf-test-compare a.pdf forms-drawn-by-other-pages-out.pdf"},
+             {$td->FILE => "forms-drawn-by-other-pages-out.pdf", $td->EXIT_STATUS => 0});
 
 cleanup();
 $td->report(calc_ntests($n_tests, $n_compare_pdfs));

@@ -1,0 +1,3 @@
+WARNING: object 18 0 stream 18 0 (content, offset 8): unexpected )
+WARNING: forms-drawn-by-other-pages.pdf, stream object 18 0: Bad token found while scanning content stream; not attempting to remove unreferenced objects from this object
+qpdf: operation succeeded with warnings; resulting file may have some problems
