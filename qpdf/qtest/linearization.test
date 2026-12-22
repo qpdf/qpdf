@@ -43,6 +43,7 @@ my @to_linearize =
      'gen1-no-dangling',        # has objects with generation > 0
      'direct-outlines',         # /Outlines is a direct object
      'page-outlines',           # /Outlines is an indirect object referenced by a page
+     'lin-shared-by-pages',     # objects reachable from several pages -- see file comments
      @linearized_files,         # we should be able to relinearize
      );
 
@@ -51,6 +52,7 @@ my @to_compare = (
     'lin-special',
     'object-stream',
     'page-outlines',
+    'lin-shared-by-pages',
     );
 
 $n_tests += @linearized_files + 8;
