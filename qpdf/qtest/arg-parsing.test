@@ -15,7 +15,7 @@ cleanup();
 
 my $td = new TestDriver('arg-parsing');
 
-my $n_tests = 38;
+my $n_tests = 41;
 
 $td->runtest("required argument",
              {$td->COMMAND => "qpdf --password minimal.pdf"},
@@ -173,6 +173,16 @@ $td->runtest("copy-encryption and deterministic-id 2",
              {$td->REGEXP => ".*the deterministic-id option is incompatible with encrypted output files",
                   $td->EXIT_STATUS => 2},
              $td->NORMALIZE_NEWLINES);
+
+# The option-specific help is often read without the encryption topic.
+foreach my $opt (qw(annotate form modify))
+{
+    $td->runtest("encryption suboption help ($opt)",
+                 {$td->COMMAND => "qpdf --help=--$opt"},
+                 {$td->REGEXP => "Use this option only between --encrypt and its terminating --\\.",
+                      $td->EXIT_STATUS => 0},
+                 $td->NORMALIZE_NEWLINES);
+}
 
 # Disallow mixing positional and flag-style encryption arguments.
 my @bad_enc = (

@@ -16,6 +16,12 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Other Changes
+
+    - Clarify in the manual and command-line help that :qpdf:ref:`--annotate`, :qpdf:ref:`--form`,
+      and :qpdf:ref:`--modify` must appear between :qpdf:ref:`--encrypt` and its terminating ``--``.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
