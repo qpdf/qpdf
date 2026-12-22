@@ -15,7 +15,7 @@ cleanup();
 
 my $td = new TestDriver('arg-parsing');
 
-my $n_tests = 40;
+my $n_tests = 41;
 
 $td->runtest("required argument",
              {$td->COMMAND => "qpdf --password minimal.pdf"},
@@ -141,6 +141,11 @@ $td->runtest("ignore -- at top level",
 $td->runtest("empty and replace-input",
              {$td->COMMAND => "qpdf --empty --replace-input"},
              {$td->REGEXP => ".*--replace-input may not be used with --empty.*",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("empty and pages .",
+             {$td->COMMAND => "qpdf --empty --pages . 1 -- a.pdf"},
+             {$td->REGEXP => ".*\"\\.\" may not be used with --empty.*",
                   $td->EXIT_STATUS => 2},
              $td->NORMALIZE_NEWLINES);
 $td->runtest("missing key length",

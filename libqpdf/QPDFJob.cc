@@ -593,6 +593,10 @@ QPDFJob::checkConfiguration()
     if (m->replace_input && m->infile_name().empty()) {
         usage("--replace-input may not be used with --empty");
     }
+    if (m->empty_input && m->inputs.files.contains("")) {
+        // new_selection enters "." under the primary input's name, which is empty with --empty.
+        usage("--pages: \".\" may not be used with --empty");
+    }
     if (m->require_outfile && m->outfilename.empty() && !m->replace_input) {
         usage("an output file name is required; use - for standard output");
     }
@@ -1263,8 +1267,10 @@ QPDFJob::doJSONEncrypt(Pipeline* p, bool& first, QPDF& pdf)
     }
     j_parameters.addDictionaryMember("bits", JSON::makeInt(bits));
     j_parameters.addDictionaryMember("key", key);
-    auto fix_method = [is_encrypted](QPDF::encryption_method_e& method) {
-        if (is_encrypted && method == QPDF::e_none) {
+    // Before V 4 there are no crypt filters and everything uses RC4. From V 4 on, e_none means the
+    // Identity crypt filter.
+    auto fix_method = [is_encrypted, V](QPDF::encryption_method_e& method) {
+        if (is_encrypted && V < 4 && method == QPDF::e_none) {
             method = QPDF::e_rc4;
         }
     };

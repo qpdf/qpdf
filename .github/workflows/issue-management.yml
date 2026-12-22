@@ -1,0 +1,27 @@
+name: Issue Management
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+permissions:
+  issues: write
+  pull-requests: write
+concurrency:
+  group: lock-threads
+jobs:
+  Lock:
+    if: github.repository == 'qpdf/qpdf'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: dessant/lock-threads@v6
+        with:
+          process-only: 'issues, prs'
+          issue-inactive-days: 30
+          pr-inactive-days: 30
+          issue-comment: >-
+            This closed issue was locked after being inactive for 30 days.
+            If you need more help, please open a new issue.
+          pr-comment: >-
+            This closed pull request was locked after being inactive for 30 days.
+            If you need more help, please open a new issue.
+          log-output: true
