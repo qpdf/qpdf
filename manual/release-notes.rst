@@ -16,6 +16,13 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - On 32-bit platforms, detect a cross-reference stream whose data is too short even when the
+      expected size doesn't fit in 32 bits, preventing an out-of-bounds read, and usually a crash,
+      when reading a crafted file.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
