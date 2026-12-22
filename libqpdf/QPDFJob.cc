@@ -1,5 +1,6 @@
 #include <qpdf/QPDFJob_private.hh>
 
+#include <algorithm>
 #include <cstring>
 #include <iostream>
 #include <limits>
@@ -638,6 +639,9 @@ QPDFJob::checkConfiguration()
             "input file and output file are the same; use --replace-input to intentionally "
             "overwrite the input file");
     }
+    if (!m->split_pages && m->is_input(m->outfilename)) {
+        usage("output file " + m->outfilename + " is also used as an input file");
+    }
 
     if (m->json_version == 1) {
         if (m->json_keys.contains("qpdf")) {
@@ -648,6 +652,25 @@ QPDFJob::checkConfiguration()
             usage("json keys \"objects\" and \"objectinfo\" are only valid for json version 1");
         }
     }
+}
+
+bool
+QPDFJob::Members::is_input(std::string const& filename) const
+{
+    auto same = [&](std::string const& input) {
+        return QUtil::same_file(input.data(), filename.data());
+    };
+    // Return early if the file doesn't exist. Otherwise, splitting a job with many inputs would
+    // compare each new output file with every input.
+    if (!same(filename)) {
+        return false;
+    }
+    return std::ranges::any_of(inputs.files, [&](auto const& f) { return same(f.first); }) ||
+        std::ranges::any_of(underlay, [&](auto const& uo) { return same(uo.filename); }) ||
+        std::ranges::any_of(overlay, [&](auto const& uo) { return same(uo.filename); }) ||
+        std::ranges::any_of(attachments_to_add, [&](auto const& a) { return same(a.path); }) ||
+        std::ranges::any_of(attachments_to_copy, [&](auto const& a) { return same(a.path); }) ||
+        same(inputs.encryption_file) || same(update_from_json);
 }
 
 unsigned long
@@ -3039,7 +3062,7 @@ QPDFJob::doSplitPages(QPDF& pdf)
             page_range += "-" + QUtil::uint_to_string(last, QIntC::to_int(pageno_len));
         }
         std::string outfile = before + page_range + after;
-        if (QUtil::same_file(m->infile_nm(), outfile.data())) {
+        if (m->is_input(outfile)) {
             throw std::runtime_error("split pages would overwrite input file with " + outfile);
         }
         Writer w(outpdf, m->w_cfg);
