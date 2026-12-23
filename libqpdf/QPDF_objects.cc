@@ -1587,10 +1587,11 @@ Objects::readObjectAtOffset(
             if (try_recovery) {
                 // Will be retried below
                 throw e;
-            } else {
-                // We can try reading the object anyway even if the ID doesn't match.
-                warn(e);
             }
+            // The object at this offset may be an old revision of og, so don't use it for og. If og
+            // is needed, it is read through its own xref entry. exp_og resolves to null.
+            warn(e);
+            return;
         }
     } catch (QPDFExc& e) {
         if (!try_recovery) {
@@ -1611,8 +1612,8 @@ Objects::readObjectAtOffset(
         return;
     }
 
-    // If og differs from exp_og (see above), it may already be resolved and in use. Replacing a
-    // resolved object would free its value under its users.
+    // Reading og may resolve og itself, such as when a loop is detected. Replacing a resolved
+    // object would free its value under its users.
     if (auto oh = readObject(description, og); oh && isUnresolved(og)) {
         // Determine the end offset of this object before and after white space.  We use these
         // numbers to validate linearization hint tables.  Offsets and lengths of objects may imply
