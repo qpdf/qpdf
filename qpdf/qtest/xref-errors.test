@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('xref-errors');
 
-my $n_tests = 7;
+my $n_tests = 13;
 
 # Handle file with invalid xref table and object 0 as a regular object
 # (bug 3159950).
@@ -66,6 +66,20 @@ $td->runtest("extra text in xref table",
              {$td->COMMAND => "qpdf --check bad-xref.pdf"},
              {$td->STRING => "", $td->EXIT_STATUS => 3},
              $td->EXPECT_FAILURE);
+
+# The file ends before its trailer, so the recovered trailer has no /Size.
+foreach my $o ("--object-streams=disable", "--object-streams=generate",
+               "--linearize --object-streams=generate")
+{
+    $td->runtest("write file with recovered trailer ($o)",
+                 {$td->COMMAND => "qpdf $o no-trailer.pdf a.pdf"},
+                 {$td->FILE => "no-trailer.out", $td->EXIT_STATUS => 3},
+                 $td->NORMALIZE_NEWLINES);
+    $td->runtest("check output ($o)",
+                 {$td->COMMAND => "qpdf --show-npages a.pdf"},
+                 {$td->STRING => "4\n", $td->EXIT_STATUS => 0},
+                 $td->NORMALIZE_NEWLINES);
+}
 
 cleanup();
 $td->report($n_tests);

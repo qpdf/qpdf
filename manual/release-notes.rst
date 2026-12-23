@@ -16,6 +16,13 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Always write ``/Size``, and ``/Prev`` when linearizing, to the trailer or cross-reference
+      stream dictionary. They were missing when the input file's trailer had to be recovered and had
+      no ``/Size``, so the output was damaged and, with object streams, could be unreadable.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

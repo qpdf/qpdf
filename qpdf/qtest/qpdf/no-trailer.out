@@ -1,0 +1,5 @@
+WARNING: no-trailer.pdf: file is damaged
+WARNING: no-trailer.pdf: can't find startxref
+WARNING: no-trailer.pdf: Attempting to reconstruct cross-reference table
+WARNING: no-trailer.pdf: unable to find trailer dictionary while recovering damaged file
+qpdf: operation succeeded with warnings; resulting file may have some problems
