@@ -16,6 +16,13 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - When modifying the pages tree, such as with :qpdf:ref:`--pages`, correct a ``/Count`` in the
+      root of the pages tree that doesn't match the number of pages, with a warning, instead of
+      failing with "/Count is wrong after flattening pages tree".
+
 12.4.4: December 20, 2026
   - Bug fixes
 

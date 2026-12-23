@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('pages-tree');
 
-my $n_tests = 17;
+my $n_tests = 22;
 
 $td->runtest("linearize duplicated pages",
              {$td->COMMAND =>
@@ -82,6 +82,23 @@ foreach my $f (qw(page_api_2 direct-pages))
                  {$td->FILE => "$f-json-warning.out"},
                  $td->NORMALIZE_NEWLINES);
 }
+
+# /Count is 2 in the first file and a name in the second. Both have 4 pages.
+foreach my $f (qw(low type))
+{
+    $td->runtest("select pages with wrong /Count ($f)",
+                 {$td->COMMAND => "qpdf pages-count-$f.pdf --pages . 1-3 -- a.pdf"},
+                 {$td->FILE => "pages-count-$f.out", $td->EXIT_STATUS => 3},
+                 $td->NORMALIZE_NEWLINES);
+    $td->runtest("check /Count ($f)",
+                 {$td->COMMAND => "qpdf --show-npages a.pdf"},
+                 {$td->STRING => "3\n", $td->EXIT_STATUS => 0},
+                 $td->NORMALIZE_NEWLINES);
+}
+$td->runtest("add page with wrong /Count",
+             {$td->COMMAND => "test_driver 107 pages-count-low.pdf"},
+             {$td->FILE => "pages-count-low-add.out", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
 
 cleanup();
 $td->report($n_tests);
