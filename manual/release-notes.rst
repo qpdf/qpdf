@@ -16,6 +16,17 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Bound the memory the TIFF predictor allocates for per-sample state relative to the size of
+      a row, so a stream with a very large ``/Colors`` and a small ``/Columns`` cannot make qpdf
+      allocate far more memory than the data it is decoding. Such a stream is now left
+      unfiltered. Also reject a TIFF predictor ``/BitsPerComponent`` above 32, which previously
+      failed partway through decoding, and treat non-positive predictor parameters as
+      unsupported decode parameters instead of failing while constructing the decode pipeline.
+      Fixes #1869.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

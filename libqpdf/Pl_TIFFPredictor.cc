@@ -6,6 +6,7 @@
 #include <qpdf/Util.hh>
 #include <qpdf/global_private.hh>
 
+#include <algorithm>
 #include <climits>
 #include <stdexcept>
 
@@ -32,8 +33,10 @@ Pl_TIFFPredictor::Pl_TIFFPredictor(
     util::assertion(next, "Attempt to create Pl_TIFFPredictor with nullptr as next");
     util::no_ci_rt_error_if(
         samples_per_pixel < 1, "TIFFPredictor created with invalid samples_per_pixel");
+    // BitStream and BitWriter handle at most 32 bits at a time, so a larger
+    // bits_per_sample could only fail partway through decoding a row.
     util::no_ci_rt_error_if(
-        bits_per_sample < 1 || bits_per_sample > (8 * (sizeof(unsigned long long))),
+        bits_per_sample < 1 || bits_per_sample > 32,
         "TIFFPredictor created with invalid bits_per_sample");
     auto bits_per_pixel = 1ULL * bits_per_sample * samples_per_pixel;
     util::no_ci_rt_error_if(
@@ -45,6 +48,15 @@ Pl_TIFFPredictor::Pl_TIFFPredictor(
         bpr == 0 || !util::fits<uint32_t>(bpr), "TIFFPredictor created with invalid columns value");
     util::no_ci_rt_error_if(
         memory_limit > 0 && bpr > (memory_limit / 2ULL), "TIFFPredictor memory limit exceeded");
+    // processRow keeps one long long per sample in a pixel, which is
+    // 8 * samples_per_pixel bytes regardless of how small a row is. Bound
+    // that allocation relative to the row size (with a floor so that small
+    // rows with many samples still work) so that a stream with a huge
+    // /Colors and a tiny /Columns cannot force an allocation far larger
+    // than the data being decoded.
+    util::no_ci_rt_error_if(
+        samples_per_pixel > std::max<unsigned long long>(8192ULL, bpr),
+        "TIFFPredictor created with samples_per_pixel value that is too large for the row size");
     bytes_per_row = static_cast<uint32_t>(bpr);
 }
 
