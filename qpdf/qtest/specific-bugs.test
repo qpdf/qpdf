@@ -108,5 +108,20 @@ foreach my $d (@suppress_recovery_tests)
                  $td->NORMALIZE_NEWLINES);
 }
 
+# The xref entry for object 4 points to an old revision of object 5. Reading object 4 first must not
+# make the old revision the value of object 5. The xref entry for object 6 points to object 7, which
+# is free. Reading object 6 first must not give object 7 a value.
+$n_tests += 2;
+$td->runtest("wrong xref offset without recovery",
+             {$td->COMMAND =>
+                  "qpdf --suppress-recovery --static-id --qdf --no-original-object-ids" .
+                  " issue-1843.pdf a.pdf"},
+             {$td->FILE => "issue-1843.out",
+                  $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("old revision not used for other object",
+             {$td->FILE => "a.pdf"},
+             {$td->FILE => "issue-1843-out.pdf"});
+
 cleanup();
 $td->report($n_tests);
