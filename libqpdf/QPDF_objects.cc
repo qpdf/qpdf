@@ -33,6 +33,14 @@ namespace
     // small depth in a valid file. This limit is a backstop against unbounded recursion through
     // paths not otherwise rejected.
     constexpr size_t max_resolve_depth = 100;
+
+    // Reads of short, fixed tokens at known positions are capped so that a long run of
+    // non-delimiter bytes where such a token is expected is rejected instead of accumulating in a
+    // single token. Keywords are at most 9 characters ("startxref", "endstream"), object ids fit in
+    // 10 digits (INT_MAX), and generations in 5 (65535), so this limit accepts every token that a
+    // valid file can contain at these positions. Deliberately not applied to reads of offsets,
+    // which are not bounded this way.
+    constexpr size_t max_fixed_token_len = 11;
 } // namespace
 
 QPDFXRefEntry::QPDFXRefEntry() = default;
@@ -214,7 +222,8 @@ Objects::findHeader()
 bool
 Objects::findStartxref()
 {
-    if (readToken(*m->file).isWord("startxref") && readToken(*m->file).isInteger()) {
+    if (readToken(*m->file, max_fixed_token_len).isWord("startxref") &&
+        readToken(*m->file).isInteger()) {
         // Position in front of offset token
         m->file->seek(m->file->getLastOffset(), SEEK_SET);
         return true;
@@ -846,7 +855,7 @@ Objects::read_xrefTable(qpdf_offset_t xref_offset)
             }
         }
         qpdf_offset_t pos = m->file->tell();
-        if (readToken(*m->file).isWord("trailer")) {
+        if (readToken(*m->file, max_fixed_token_len).isWord("trailer")) {
             break;
         } else {
             m->file->seek(pos, SEEK_SET);
@@ -1309,7 +1318,8 @@ Objects::readTrailer()
     qpdf_offset_t offset = m->file->tell();
     auto object =
         Parser::parse(*m->file, "trailer", m->tokenizer, nullptr, qpdf, m->reconstructed_xref);
-    if (object.isDictionary() && m->objects.readToken(*m->file).isWord("stream")) {
+    if (object.isDictionary() &&
+        m->objects.readToken(*m->file, max_fixed_token_len).isWord("stream")) {
         warn(damagedPDF("trailer", m->file->tell(), "stream keyword found in trailer"));
     }
     // Override last_offset so that it points to the beginning of the object we just read
@@ -1336,7 +1346,7 @@ Objects::readObject(std::string const& description, QPDFObjGen og)
     if (!object) {
         return {};
     }
-    auto token = readToken(*m->file);
+    auto token = readToken(*m->file, max_fixed_token_len);
     if (object.isDictionary() && token.isWord("stream")) {
         if (og == m->stream_length_og) {
             // Reading this stream would mean resolving its own /Length first, so a chain of such
@@ -1392,7 +1402,7 @@ Objects::readStream(QPDFObjectHandle& object, QPDFObjGen og, qpdf_offset_t offse
         // Seek in two steps to avoid potential integer overflow
         m->file->seek(stream_offset, SEEK_SET);
         m->file->seek(toO(length), SEEK_CUR);
-        if (!readToken(*m->file).isWord("endstream")) {
+        if (!readToken(*m->file, max_fixed_token_len).isWord("endstream")) {
             throw damagedPDF("expected endstream");
         }
     } catch (QPDFExc& e) {
@@ -1529,17 +1539,17 @@ QPDFObjGen
 Objects::read_object_start(qpdf_offset_t offset)
 {
     m->file->seek(offset, SEEK_SET);
-    QPDFTokenizer::Token tobjid = readToken(*m->file);
+    QPDFTokenizer::Token tobjid = readToken(*m->file, max_fixed_token_len);
     bool objidok = tobjid.isInteger();
     if (!objidok) {
         throw damagedPDF(offset, "expected n n obj");
     }
-    QPDFTokenizer::Token tgen = readToken(*m->file);
+    QPDFTokenizer::Token tgen = readToken(*m->file, max_fixed_token_len);
     bool genok = tgen.isInteger();
     if (!genok) {
         throw damagedPDF(offset, "expected n n obj");
     }
-    QPDFTokenizer::Token tobj = readToken(*m->file);
+    QPDFTokenizer::Token tobj = readToken(*m->file, max_fixed_token_len);
 
     bool objok = tobj.isWord("obj");
 
