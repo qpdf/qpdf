@@ -152,7 +152,10 @@ namespace
     size_t
     body_length(std::string const& text)
     {
-        return text.size() - (util::is_utf16(text) ? 2 : util::is_explicit_utf8(text) ? 3 : 0);
+        if (util::is_utf16(text)) {
+            return text.size() - 2;
+        }
+        return text.size() - (String::is_valid_explicit_utf8(text) ? 3 : 0);
     }
 
     // Convert up to len bytes of a text string, starting pos bytes after its byte order mark, if
@@ -163,7 +166,7 @@ namespace
         if (util::is_utf16(text)) {
             return QUtil::utf16_to_utf8(text.substr(0, 2) + text.substr(2 + pos, len));
         }
-        if (util::is_explicit_utf8(text)) {
+        if (String::is_valid_explicit_utf8(text)) {
             return text.substr(3 + pos, len);
         }
         return QUtil::pdf_doc_to_utf8(text.substr(pos, len));

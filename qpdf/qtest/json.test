@@ -27,6 +27,7 @@ my @json_files = (
     ['image-streams', ['--decode-level=all']],
     ['image-streams', ['--decode-level=specialized']],
     ['attachment-fields', []],
+    ['bad-explicit-utf8', []],
     ['page-labels-and-outlines', ['--json-key=objects']],
     ['page-labels-and-outlines', ['--json-key=pages']],
     ['page-labels-and-outlines', ['--json-key=pagelabels']],

@@ -599,6 +599,30 @@ test_3(QPDF& pdf, char const* arg2)
     }
 }
 
+static void
+test_4(QPDF& pdf, char const* arg2)
+{
+    // A string whose first three bytes are the UTF-8 encoding of U+FEFF is an explicit UTF-8
+    // string only if the rest of it is well-formed UTF-8. QPDF_String::writeJSON already applies
+    // that rule, so this checks that utf8_value() agrees with it; otherwise utf8_value() hands
+    // back bytes that are not UTF-8 at all.
+    auto utf8_value = [](std::string const& val) { return String(val).utf8_value(); };
+
+    // A well-formed body is returned with the marker dropped. The body here is U+00E9.
+    assert(utf8_value("\xef\xbb\xbf\xc3\xa9") == "\xc3\xa9");
+    assert(utf8_value("\xef\xbb\xbf").empty());
+
+    // 0x80 cannot start a UTF-8 character, so the whole string, marker included, is PDF Doc
+    // encoded: U+00EF U+00BB U+00BF U+2022 U+00FF.
+    assert(utf8_value("\xef\xbb\xbf\x80\xff") == "\xc3\xaf\xc2\xbb\xc2\xbf\xe2\x80\xa2\xc3\xbf");
+
+    // A three-byte sequence that encodes a UTF-16 surrogate is not well-formed UTF-8 either:
+    // U+00EF U+00BB U+00BF U+00ED U+20AC U+2022.
+    assert(
+        utf8_value("\xef\xbb\xbf\xed\xa0\x80") ==
+        "\xc3\xaf\xc2\xbb\xc2\xbf\xc3\xad\xe2\x82\xac\xe2\x80\xa2");
+}
+
 void
 runtest(int n, char const* filename1, char const* arg2)
 {
@@ -606,7 +630,7 @@ runtest(int n, char const* filename1, char const* arg2)
     // the test suite to see how the test is invoked to find the file
     // that the test is supposed to operate on.
 
-    std::set<int> ignore_filename = {1, 3};
+    std::set<int> ignore_filename = {1, 3, 4};
 
     QPDF pdf;
     std::shared_ptr<char> file_buf;
@@ -620,7 +644,7 @@ runtest(int n, char const* filename1, char const* arg2)
     }
 
     std::map<int, void (*)(QPDF&, char const*)> test_functions = {
-        {0, test_0}, {1, test_1}, {3, test_3}};
+        {0, test_0}, {1, test_1}, {3, test_3}, {4, test_4}};
 
     auto fn = test_functions.find(n);
     if (fn == test_functions.end()) {

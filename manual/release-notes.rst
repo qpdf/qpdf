@@ -25,6 +25,12 @@ more detail.
     - Remove the key ``Bits`` from the output of :qpdf:ref:`--job-json-help`. It was never possible
       to use it.
 
+    - Treat a string that starts with the three-byte representation of U+FEFF as an explicit UTF-8
+      string only when the rest of it is well-formed UTF-8, so that
+      ``QPDFObjectHandle::getUTF8Value`` no longer returns bytes that are not UTF-8. A crafted
+      string used as an outline title, an attachment name, or a form field name made qpdf write
+      those bytes unchanged into its JSON output, which is required to be UTF-8.
+
   - Other Changes
 
     - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the
