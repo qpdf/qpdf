@@ -16,6 +16,15 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Fix ``JSON::getDictItem`` for dictionary keys that need escaping in
+      JSON output, such as keys containing quotes or control characters.
+      Such keys were stored in escaped form, so looking them up by the key
+      used to add or parse them did not find them. Keys are now stored
+      unescaped and escaped when written; serialized output is unchanged.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
