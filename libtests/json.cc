@@ -35,7 +35,7 @@ test_main()
     assert(jstr2.getString(value));
     assert(value == "a\tb");
     assert(!jstr2.getNumber(value));
-    /* cSpell: ignore jbool xavalue dvalue xdvalue */
+    /* cSpell: ignore jbool xavalue dvalue xdvalue jadd jesc */
     JSON jint = JSON::makeInt(16059);
     JSON jdouble = JSON::makeReal(3.14159);
     JSON jexp = JSON::makeNumber("2.1e5");
@@ -83,6 +83,17 @@ test_main()
     std::string jm_str;
     assert(jmap.getDictItem("b").getString(jm_str));
     assert(!jmap.getDictItem("b2").getString(jm_str));
+    // A key that needs escaping in JSON output is stored and looked up in
+    // its unescaped form, whether it was added directly or parsed.
+    JSON jadd = JSON::makeDictionary();
+    jadd.addDictionaryMember("c\r\nd", JSON::makeInt(3));
+    std::string jadd_num;
+    assert(jadd.getDictItem("c\r\nd").getNumber(jadd_num) && jadd_num == "3");
+    JSON jesc = JSON::parse(R"({"a\"b": 1, "c\r\nd": 2})");
+    std::string jesc_num;
+    assert(jesc.getDictItem("a\"b").getNumber(jesc_num) && jesc_num == "1");
+    assert(jesc.getDictItem("c\r\nd").getNumber(jesc_num) && jesc_num == "2");
+    check(jesc, "{\n  \"a\\\"b\": 1,\n  \"c\\r\\nd\": 2\n}");
     assert(!jstr2.getDictItem("b").getString(jm_str));
     assert(jm_str == "a\tb");
 
