@@ -36,14 +36,17 @@ BitStream::getBits(size_t nbits)
 long long
 BitStream::getBitsSigned(size_t nbits)
 {
-    unsigned long long bits = read_bits(this->p, this->bit_offset, this->bits_available, nbits);
-    long long result = 0;
-    if (static_cast<long long>(bits) > 1LL << (nbits - 1)) {
-        result = static_cast<long long>(bits - (1ULL << nbits));
-    } else {
-        result = static_cast<long long>(bits);
+    if (nbits == 0) {
+        return 0;
     }
-    return result;
+    // read_bits throws if nbits > 32, so the shifts below are safe.
+    unsigned long long bits = read_bits(this->p, this->bit_offset, this->bits_available, nbits);
+    if (bits >= (1ULL << (nbits - 1))) {
+        // Sign bit set: value is bits - 2^nbits. This includes the
+        // most negative value, which has only the sign bit set.
+        return static_cast<long long>(bits) - static_cast<long long>(1ULL << nbits);
+    }
+    return static_cast<long long>(bits);
 }
 
 int
