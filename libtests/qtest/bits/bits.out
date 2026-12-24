@@ -42,6 +42,11 @@ byte offset = 8, bit offset = 7, bits available = 0
 0
 -39559
 
+-1
+-128
+-2147483648
+0
+
 ch = f0, bit_offset = 2
 ch = 00, bit_offset = 6
 ch = 14, bit_offset = 0

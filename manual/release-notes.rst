@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Fix ``BitStream::getBitsSigned`` returning a positive value for the most
+      negative value of a width (only the sign bit set), and undefined behavior
+      for a 0-bit read. The TIFF predictor, its only caller, works modulo
+      2^bits_per_sample, so decoded and encoded output is unchanged.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

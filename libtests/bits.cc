@@ -125,6 +125,18 @@ test()
     std::cout << b.getBitsSigned(17) << '\n';
     std::cout << '\n';
 
+    // The most negative value of each width has only the sign bit set.
+    static unsigned char const sign_bit[] = {0x80, 0, 0, 0};
+    BitStream s(sign_bit, 4);
+    std::cout << s.getBitsSigned(1) << '\n';
+    s.reset();
+    std::cout << s.getBitsSigned(8) << '\n';
+    s.reset();
+    std::cout << s.getBitsSigned(32) << '\n';
+    s.reset();
+    std::cout << s.getBitsSigned(0) << '\n';
+    std::cout << '\n';
+
     // Write tests
 
     // 11110:101 0:001010:1 01100101: 01111001
