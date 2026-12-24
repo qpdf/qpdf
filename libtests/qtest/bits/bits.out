@@ -64,4 +64,7 @@ f0 ab
 
 fa 49
 
+exception: write_bits: too many bits requested
+exception: write_bits: too many bits requested
+
 done

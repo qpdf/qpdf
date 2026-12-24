@@ -18,11 +18,12 @@ BitWriter::writeBits(unsigned long long val, size_t bits)
 void
 BitWriter::writeBitsSigned(long long val, size_t bits)
 {
-    unsigned long long uval = 0;
-    if (val < 0) {
-        uval = (1ULL << bits) + static_cast<unsigned long long>(val);
-    } else {
-        uval = static_cast<unsigned long long>(val);
+    // Mask to the low bits of the two's-complement representation.
+    // Shifting by bits here would be undefined for bits >= 64, before
+    // write_bits gets to reject widths over 32.
+    unsigned long long uval = static_cast<unsigned long long>(val);
+    if (bits < 64) {
+        uval &= (bits == 0) ? 0ULL : ((1ULL << bits) - 1ULL);
     }
     writeBits(uval, bits);
 }
