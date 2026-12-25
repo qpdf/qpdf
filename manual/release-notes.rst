@@ -25,6 +25,12 @@ more detail.
     - Remove the key ``Bits`` from the output of :qpdf:ref:`--job-json-help`. It was never possible
       to use it.
 
+  - Installation Changes
+
+    - The Windows installers can add qpdf to a ``PATH`` of up to about 8,000 characters, including
+      with ``/ADD_TO_PATH``. Previously, if ``PATH`` was longer than about 1,000 characters, they
+      showed a warning, even during a silent install, and left ``PATH`` unchanged.
+
   - Other Changes
 
     - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the
