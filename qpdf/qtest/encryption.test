@@ -551,6 +551,23 @@ $td->runtest("check encryption",
              {$td->FILE => "V5R6.out", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
+# Writing must discard the same part of an over-long password as reading does, or the
+# passwords the user gave no longer open the file.
+$n_tests += 3;
+my $long_user = 'u' x 200;
+my $long_owner = 'o' x 200;
+$td->runtest("encrypt with V=5,R=6 and passwords over 127 bytes",
+             {$td->COMMAND =>
+                  "qpdf --encrypt --user-password=$long_user" .
+                  " --owner-password=$long_owner --bits=256 -- minimal.pdf a.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+$td->runtest("decrypt with the over-long user password",
+             {$td->COMMAND => "qpdf --decrypt --password=$long_user a.pdf b.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+$td->runtest("decrypt with the over-long owner password",
+             {$td->COMMAND => "qpdf --decrypt --password=$long_owner a.pdf b.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+
 # Look at some actual V4 files
 $n_tests += 17;
 foreach my $d (['--force-V4', 'V4'],
