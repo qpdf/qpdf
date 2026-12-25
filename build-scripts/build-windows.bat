@@ -49,14 +49,16 @@ if "%TOOL%" == "msvc" (
         exit /b !errorlevel!
     )
     choco install zip
-    choco install nsis
+    powershell -NoProfile -ExecutionPolicy Bypass -File build-scripts\install-nsis.ps1
+    if errorlevel 1 exit /b 1
     bash ./build-scripts/build-windows %ARCH% %TOOL%
 ) else (
     if "%ARCH%" == "arm64" (
         echo mingw is not supported for arm64
         exit /b 2
     )
-    choco install nsis
+    powershell -NoProfile -ExecutionPolicy Bypass -File build-scripts\install-nsis.ps1
+    if errorlevel 1 exit /b 1
     set MSYS=C:\msys64
     !MSYS!\usr\bin\env.exe MSYSTEM=MINGW64 MSYS2_PATH_TYPE=inherit /bin/bash -l %CD%/build-scripts/build-windows %ARCH% %TOOL%
 )
