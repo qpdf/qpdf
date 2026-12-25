@@ -821,9 +821,18 @@ Lin::readHSharedObject(BitStream h)
         }
     }
     load_vector_int(h, nitems, entries, t.nbits_nobjects, &HSharedObjectEntry::nobjects_minus_one);
+    // The group sizes are read as signed values, though the hint table's are unsigned, so a
+    // crafted size can be negative. A group contains at least one object, and a negative size
+    // could also offset another group's size in the total.
     long long group_objects = 0;
-    for (auto const& entry: entries) {
-        group_objects += entry.nobjects_minus_one + 1;
+    for (size_t i = 0; i < entries.size(); ++i) {
+        auto count = static_cast<long long>(entries.at(i).nobjects_minus_one) + 1;
+        if (count < 1) {
+            throw damagedPDF(
+                "linearization hint table",
+                "shared object group " + std::to_string(i) + ": number of objects is not positive");
+        }
+        group_objects += count;
     }
     if (std::cmp_greater(group_objects, m->xref_table.size())) {
         throw damagedPDF(
@@ -1196,7 +1205,7 @@ Lin::checkHSharedObject(std::vector<QPDFObjectHandle> const& pages, std::map<int
             HSharedObjectEntry& se = so.entries.at(toS(i));
             int nobjects = se.nobjects_minus_one + 1;
             int length = lengthNextN(cur_object, nobjects);
-            int h_length = so.min_group_length + se.delta_group_length;
+            long long h_length = 1LL * so.min_group_length + se.delta_group_length;
             if (length != h_length) {
                 linearizationWarning(
                     "shared object " + std::to_string(i) + " length mismatch: hint table = " +
@@ -1351,6 +1360,8 @@ Lin::adjusted_offset(qpdf_offset_t offset)
     return offset;
 }
 
+// The dump runs even when reading a hint table failed partway through, so the counts it read are
+// not a bound on the entries it read. Each dump below iterates over the entries themselves.
 void
 Lin::dumpHPageOffset()
 {
@@ -1370,17 +1381,18 @@ Lin::dumpHPageOffset()
          << "nbits_shared_numerator: " << t.nbits_shared_numerator << "\n"
          << "shared_denominator: " << t.shared_denominator << "\n";
 
-    for (size_t i1 = 0; i1 < linp_.npages; ++i1) {
+    for (size_t i1 = 0; i1 < t.entries.size(); ++i1) {
         HPageOffsetEntry& pe = t.entries.at(i1);
         info << "Page " << i1 << ":\n"
-             << "  nobjects: " << pe.delta_nobjects + t.min_nobjects << "\n"
-             << "  length: " << pe.delta_page_length + t.min_page_length
+             << "  nobjects: " << 1LL * pe.delta_nobjects + t.min_nobjects << "\n"
+             << "  length: " << 1LL * pe.delta_page_length + t.min_page_length
              << "\n"
              // content offset is relative to page, not file
-             << "  content_offset: " << pe.delta_content_offset + t.min_content_offset << "\n"
-             << "  content_length: " << pe.delta_content_length + t.min_content_length << "\n"
+             << "  content_offset: " << 1LL * pe.delta_content_offset + t.min_content_offset << "\n"
+             << "  content_length: " << 1LL * pe.delta_content_length + t.min_content_length << "\n"
              << "  nshared_objects: " << pe.nshared_objects << "\n";
-        for (size_t i2 = 0; i2 < toS(pe.nshared_objects); ++i2) {
+        auto nshared = std::min(pe.shared_identifiers.size(), pe.shared_numerators.size());
+        for (size_t i2 = 0; i2 < nshared; ++i2) {
             info << "    identifier " << i2 << ": " << pe.shared_identifiers.at(i2) << "\n";
             info << "    numerator " << i2 << ": " << pe.shared_numerators.at(i2) << "\n";
         }
@@ -1400,17 +1412,17 @@ Lin::dumpHSharedObject()
          << "min_group_length: " << t.min_group_length << "\n"
          << "nbits_delta_group_length: " << t.nbits_delta_group_length << "\n";
 
-    for (size_t i = 0; i < toS(t.nshared_total); ++i) {
+    for (size_t i = 0; i < t.entries.size(); ++i) {
         HSharedObjectEntry& se = t.entries.at(i);
         info << "Shared Object " << i << ":\n"
-             << "  group length: " << se.delta_group_length + t.min_group_length << "\n";
+             << "  group length: " << 1LL * se.delta_group_length + t.min_group_length << "\n";
         // PDF spec says signature present nobjects_minus_one are always 0, so print them only if
         // they have a non-zero value.
         if (se.signature_present) {
             info << "  signature present\n";
         }
         if (se.nobjects_minus_one != 0) {
-            info << "  nobjects: " << se.nobjects_minus_one + 1 << "\n";
+            info << "  nobjects: " << 1LL * se.nobjects_minus_one + 1 << "\n";
         }
     }
 }

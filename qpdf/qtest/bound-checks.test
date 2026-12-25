@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('bound-checks');
 
-my $n_tests = 10;
+my $n_tests = 17;
 
 $td->runtest("bounds check linearization data 1",
              {$td->COMMAND => "qpdf --check linearization-bounds-1.pdf"},
@@ -75,6 +75,55 @@ $td->runtest("page shared object count bounded by identifier width",
 $td->runtest("page object count not negative",
              {$td->COMMAND => "qpdf --check issue-xp7qc.pdf"},
              {$td->FILE => "issue-xp7qc.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# Shared object group sizes whose total is in bounds because one of them is
+# negative
+$td->runtest("shared object group size not negative",
+             {$td->COMMAND =>
+                  "qpdf --check linearization-shared-group-negative.pdf"},
+             {$td->FILE => "linearization-shared-group-negative.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("shared object group size sum",
+             {$td->COMMAND =>
+                  "qpdf --check linearization-shared-nobjects.pdf"},
+             {$td->FILE => "linearization-shared-nobjects.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# Lengths are not bounded by anything in the file, so their sums are computed
+# and reported as 64-bit values
+$td->runtest("shared object group length sum",
+             {$td->COMMAND =>
+                  "qpdf --check linearization-shared-group-length.pdf"},
+             {$td->FILE => "linearization-shared-group-length.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# The dump runs even after reading or checking the hint tables has failed
+$td->runtest("dump page object count sum",
+             {$td->COMMAND =>
+                  "qpdf --show-linearization linearization-page-nobjects.pdf"},
+             {$td->FILE => "linearization-page-nobjects.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("dump shared object group length sum",
+             {$td->COMMAND =>
+                  "qpdf --show-linearization" .
+                  " linearization-shared-group-length.pdf"},
+             {$td->FILE => "linearization-shared-group-length-dump.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# Page 1's shared object identifiers were never read
+$td->runtest("dump page shared objects not read",
+             {$td->COMMAND => "qpdf --show-linearization issue-xp7qb.pdf"},
+             {$td->FILE => "issue-xp7qb-dump.out",
+              $td->EXIT_STATUS => 3},
+             $td->NORMALIZE_NEWLINES);
+# No shared object group entries were read at all
+$td->runtest("dump shared object groups not read",
+             {$td->COMMAND =>
+                  "qpdf --show-linearization linearization-nshared-total.pdf"},
+             {$td->FILE => "linearization-nshared-total-dump.out",
               $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 
