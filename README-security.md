@@ -1,5 +1,7 @@
 # Handling Security Reports
 
+Note: when changing this file, see also .oss-scanner/threat_model.md and .oss-scanner/report_guidelines.md.
+
 This file is for qpdf maintainers. It says how security reports are handled: what goes in commits, release notes and advisories, and when. It doesn't prescribe a working procedure; each maintainer has their own. AI working for a maintainer follows these rules just as a person does. What reporters and packagers can expect is in [SECURITY.md](./SECURITY.md), which also says what counts as a vulnerability.
 
 A security bug comes to us as a GitHub repository security advisory, identified by a GHSA ID such as GHSA-3v42-h8mj-8q3h, as a regular issue, or as both. When one is reported by email, the maintainer asks the reporter to file an advisory, or files one, unless there's a compelling reason not to. A regular issue gets an advisory only when the maintainer judges that the bug warrants one, and the maintainer may convert the issue to an advisory for it. Throughout qpdf's history, security bugs have been fixed through the regular issue workflow, and most still are. An advisory adds triage, scoring, a CVE request and a coordinated publication; that work is worth its cost for a serious bug, but maintainer time and attention are scarce, and for most crafted-input bugs they are better spent on the fix.
@@ -25,6 +27,14 @@ Only an advisory's publication waits for the release. Fixes are developed on pub
 For a bug that looks exploitable beyond a crash, such as a controllable heap overflow, consider developing the fix in the advisory's temporary private fork and pushing it on release day instead.
 
 ### Triage
+
+- Before working on an advisory, read its comments, and check whether it has a temporary private fork. If it does, list the fork's pull requests: a reporter may propose a fix there, and nothing in the advisory or its comments says so. GitHub doesn't allow comments in the fork, so respond to such a pull request in the advisory's comments.
+
+  ```
+  gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID>/comments
+  gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID> --jq '.private_fork.full_name'
+  gh pr list --repo <fork> --state all
+  ```
 
 - When triage confirms a bug that we'll fix, accept the advisory (move it from triage to draft) and correct its metadata: ecosystem `other`, package `qpdf`, and the affected range as the analysis found it, which is often not what the reporter claimed.
 
@@ -62,7 +72,7 @@ For a bug that looks exploitable beyond a crash, such as a controllable heap ove
 
 - Wait until after the release that contains the fix is out to publish using the procedure in [After Release](#after-release).
 
-- Comment to the reporter when triage concludes (confirmed, duplicate, already fixed, or not a vulnerability, and why), when the fix is on main (naming the commit), and when the advisory is published.
+- Comment to the reporter when triage concludes (confirmed, duplicate, already fixed, or not a vulnerability, and why), when the fix is on main (naming the commit), and just before the advisory is published.
 
 ### Release Preparation
 
@@ -74,7 +84,7 @@ To find those advisories, list them all:
 gh api --paginate 'repos/qpdf/qpdf/security-advisories?per_page=100'
 ```
 
-The ones treated as done are those in state `draft` whose description has a Fix section, and those whose `closed_at` or `published_at` is later than the previous release's tag. Read each one's comments with `gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID>/comments`: a comment by anyone else after our last one is news. The API keeps no history of the description, so when `updated_at` is later than our last comment, read the description for anything added since the Fix section was written.
+The ones treated as done are those in state `draft` whose description has a Fix section, and those whose `closed_at` or `published_at` is later than the previous release's tag. Read each one's comments with `gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID>/comments`: a comment by anyone else after our last one is news. The API keeps no history of the description, so when `updated_at` is later than our last comment, read the description for anything added since the Fix section was written. If an advisory has a temporary private fork, list its pull requests too, as in [Triage](#triage): a pull request opened after we last acted is news.
 
 Then every advisory fixed since the previous release has its release-note bullet, with its CVE if it has one, and its advisory has its Fix section and a correct affected range. These are the advisories in state `draft` with a Fix section. Check that each has a bullet in the next release's section of `manual/release-notes.rst`, and that each GHSA ID in that section belongs to one of them. Check whether GitHub has assigned a CVE with
 
@@ -94,6 +104,8 @@ When the release is out, for each advisory fixed in it:
   gh api -X PATCH repos/qpdf/qpdf/security-advisories/<GHSA-ID> -F description=@<file>
   ```
 
+  GitHub may answer with an HTTP 500 error even though it saved the description, so read the description back to see whether it took.
+
 - Set its patched version to the release's version:
 
   ```
@@ -102,14 +114,22 @@ When the release is out, for each advisory fixed in it:
     gh api -X PATCH repos/qpdf/qpdf/security-advisories/<GHSA-ID> --input -
   ```
 
+- If it has a temporary private fork, close any open pull request there. GitHub won't publish an advisory while one is open, and it doesn't allow comments in the fork, so say anything the pull request's author should hear in the comment to the reporter:
+
+  ```
+  gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID> --jq '.private_fork.full_name'
+  gh pr list --repo <fork>
+  gh api -X PATCH repos/<fork>/pulls/<number> -f state=closed
+  ```
+
+- Tell its reporter that it is being published and which release has the fix. Do this before publishing, since GitHub closes an advisory's comments when it is published:
+
+  ```
+  gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID>/comments -f body=<comment>
+  ```
+
 - Publish it:
 
   ```
   gh api -X PATCH repos/qpdf/qpdf/security-advisories/<GHSA-ID> -f state=published
-  ```
-
-- Tell its reporter that it is published and which release has the fix:
-
-  ```
-  gh api repos/qpdf/qpdf/security-advisories/<GHSA-ID>/comments -f body=<comment>
   ```

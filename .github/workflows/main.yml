@@ -194,6 +194,7 @@ jobs:
           - build-fuzzer
           - pkg-test
           - build-linux32
+          - build-oss-scanner
           - test-alt-zlib
           - test-unsigned-char
           - test-c++-next

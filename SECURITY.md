@@ -1,12 +1,14 @@
 # Security Policy
 
+Note: when changing this file, see also .oss-scanner/threat_model.md and .oss-scanner/report_guidelines.md.
+
 ## Reporting a Vulnerability
 
 Report security vulnerabilities privately using GitHub's private vulnerability reporting: open <https://github.com/qpdf/qpdf/security/advisories/new>, or select "Report a vulnerability" on the repository's Security tab. Please don't report a vulnerability in a public issue, discussion, or pull request.
 
 ## What Counts as a Vulnerability
 
-A vulnerability is a bug that lets a crafted input file make qpdf or libqpdf crash, corrupt memory, hang, or use CPU or memory far out of proportion to the file's size. That holds with default settings and with any documented command-line option or API setting, such as turning off recovery of damaged files. A bug that requires the attacker to control qpdf's command line, its environment or the code calling libqpdf is not a vulnerability. Issues involving the local file system are judged case by case.
+A vulnerability is a bug that lets a crafted input file make qpdf or libqpdf crash, corrupt memory, hang, or use CPU or memory far out of proportion to the file's size. That holds with default settings and with any documented command-line option or API setting, such as turning off recovery of damaged files. There are two exceptions. A bug that can be reproduced only by raising or disabling qpdf's [global limits](https://qpdf.readthedocs.io/en/stable/cli.html#global-limits) is not a vulnerability, since those limits exist to protect against such files. Neither is the time or memory needed just to decompress stream data that expands to a very large size. A bug that requires the attacker to control qpdf's command line, its environment or the code calling libqpdf is not a vulnerability. Issues involving the local file system are judged case by case.
 
 If you aren't sure, report it as a vulnerability. If we disagree, we'll close the report and say why, and you're free to open a regular issue.
 
