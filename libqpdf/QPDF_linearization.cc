@@ -5,6 +5,7 @@
 #include <qpdf/BitStream.hh>
 #include <qpdf/BitWriter.hh>
 #include <qpdf/InputSource_private.hh>
+#include <qpdf/ObjTable.hh>
 #include <qpdf/Pipeline_private.hh>
 #include <qpdf/Pl_Buffer.hh>
 #include <qpdf/Pl_Flate.hh>
@@ -19,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <deque>
 #include <utility>
 
 using namespace qpdf;
@@ -155,18 +157,104 @@ class Lin::ObjUser
     }
 };
 
-struct Lin::UpdateObjectMapsFrame
+/// @brief The references between indirect objects, collected while assigning objects to categories.
+///
+/// Many pages can reach the same large set of objects. The contents of an object other than a page
+/// are examined when it is first reached, after which only its references are followed.
+class Lin::ObjGraph
 {
-    UpdateObjectMapsFrame(ObjUser const& ou, QPDFObjectHandle oh, bool top) :
-        ou(ou),
-        oh(oh),
-        top(top)
+  public:
+    struct Node
     {
+        enum type_e { t_unknown, t_page, t_pages, t_other };
+
+        Node(QPDFObjectHandle const& oh) :
+            oh(oh)
+        {
+        }
+
+        QPDFObjectHandle oh;
+        type_e type{t_unknown};
+        // The object number to record in page_objs_.
+        int placed_id{0};
+        // The entry in obj_categories_ for this object, or for the object stream that contains it.
+        // This is null until the object is expanded.
+        ObjCategory* category{nullptr};
+        // The range of refs_ with the objects that this object refers to. Empty for pages, which
+        // are expanded only as a starting point and distinguish between keys.
+        size_t refs_begin{0};
+        size_t refs_end{0};
+    };
+
+    /// @param table_size  Objects with lower numbers are looked up in a vector. This is not a limit
+    /// on object numbers.
+    ObjGraph(size_t table_size)
+    {
+        table_.resize(table_size);
     }
 
-    ObjUser const& ou;
-    QPDFObjectHandle oh;
-    bool top;
+    /// @brief Append the indirect objects referenced by oh, which may be one itself, without
+    /// looking inside any of them.
+    void
+    append_references(QPDFObjectHandle const& oh, std::vector<Node*>& to)
+    {
+        if (oh.indirect()) {
+            to.emplace_back(node(oh));
+            return;
+        }
+        if (!(oh.isArray() || oh.isDictionary())) {
+            return;
+        }
+
+        // Use an explicit stack since direct objects can be deeply nested. This finds the
+        // references in reverse order.
+        auto const old_size = util::to<std::ptrdiff_t>(to.size());
+        std::vector<QPDFObjectHandle> pending{oh};
+        while (!pending.empty()) {
+            auto cur = std::move(pending.back());
+            pending.pop_back();
+            if (cur.indirect()) {
+                to.emplace_back(node(cur));
+            } else if (cur.isArray()) {
+                for (auto const& item: cur.as_array()) {
+                    pending.emplace_back(item);
+                }
+            } else if (Dictionary dict = cur) {
+                for (auto const& [key, value]: dict) {
+                    if (!value.null()) {
+                        pending.emplace_back(value);
+                    }
+                }
+            }
+        }
+        std::reverse(to.begin() + old_size, to.end());
+    }
+
+    std::vector<Node*> refs_;
+
+  private:
+    Node*
+    node(QPDFObjectHandle const& oh)
+    {
+        auto og = oh.id_gen();
+        auto& first = table_[std::max(og.getObj(), 0)];
+        if (!first) {
+            return first = &nodes_.emplace_back(oh);
+        }
+        if (first->oh.id_gen() == og) {
+            return first;
+        }
+        auto& other = other_generations_[og];
+        if (!other) {
+            other = &nodes_.emplace_back(oh);
+        }
+        return other;
+    }
+
+    std::deque<Node> nodes_;
+    ObjTable<Node*> table_;
+    // Nodes whose object number is already used in table_ with a different generation.
+    std::map<QPDFObjGen, Node*> other_generations_;
 };
 
 void
@@ -215,11 +303,13 @@ Lin::prepare(
     // overhead.
     size_t const total = m->pages.size();
     page_objs_.resize(total);
+    // Object numbers can be sparse, so base the size on the number of objects.
+    ObjGraph graph(std::min(max_obj_, 2 * m->obj_cache.size()));
     int last_pct = -1;
     size_t n = 0;
     for (auto const& page: m->pages) {
         updateObjectMaps(
-            ObjUser(ObjUser::ou_page, n), page, object_stream_data, skip_stream_parameters);
+            graph, ObjUser(ObjUser::ou_page, n), page, object_stream_data, skip_stream_parameters);
         ++n;
         if (progress_callback_ && total > 0) {
             int pct = static_cast<int>((100ULL * n) / total);
@@ -237,6 +327,7 @@ Lin::prepare(
         } else {
             if (!value.null()) {
                 updateObjectMaps(
+                    graph,
                     ObjUser(ObjUser::ou_trailer_key, key),
                     value,
                     object_stream_data,
@@ -252,6 +343,7 @@ Lin::prepare(
         // certain not to cause any problems.
         if (!value.null()) {
             updateObjectMaps(
+                graph,
                 ObjUser(ObjUser::ou_root_key, key),
                 value,
                 object_stream_data,
@@ -341,93 +433,127 @@ Lin::ObjCategory::update(ObjUser const& other_ou, bool top)
 template <typename T>
 void
 Lin::updateObjectMaps(
+    ObjGraph& graph,
     ObjUser const& first_ou,
     QPDFObjectHandle first_oh,
     T const& object_stream_data,
-    std::function<int(QPDFObjectHandle&)> skip_stream_parameters)
+    std::function<int(QPDFObjectHandle&)> const& skip_stream_parameters)
 {
     visited_.clear();
     visited_.resize(max_obj_, false);
 
-    std::vector<UpdateObjectMapsFrame> pending;
-    pending.emplace_back(first_ou, first_oh, true);
+    using Node = ObjGraph::Node;
+    std::vector<std::pair<ObjUser const*, Node*>> pending;
+    std::vector<Node*> refs;
+    auto push_refs = [&](ObjUser const& ou, QPDFObjectHandle const& oh) {
+        refs.clear();
+        graph.append_references(oh, refs);
+        for (auto* node: refs) {
+            pending.emplace_back(&ou, node);
+        }
+    };
+    push_refs(first_ou, first_oh);
+
     // Traverse the object tree from this point taking care to avoid crossing page boundaries.
     std::unique_ptr<ObjUser> thumb_ou;
+    bool next_top = first_oh.indirect();
     while (!pending.empty()) {
-        auto cur = pending.back();
+        auto const [ou_ptr, node_ptr] = pending.back();
         pending.pop_back();
+        auto const& ou = *ou_ptr;
+        auto& node = *node_ptr;
+        bool const top = std::exchange(next_top, false);
 
-        bool is_page_node = false;
-        bool is_stream = false;
-        int ssp = 0;
+        auto og = node.oh.id_gen();
+        const int int_id = og.getObj();
+        if (int_id <= 0 || std::cmp_greater_equal(int_id, visited_.size())) {
+            no_ci_lin_warn_if(!node.oh.null(), "ignoring unexpected object " + og.unparse(' '));
+            continue;
+        }
+        const size_t id = static_cast<size_t>(int_id);
+        if (visited_[id]) {
+            QTC::TC("qpdf", "QPDF opt loop detected");
+            continue;
+        }
+        visited_[id] = true;
 
-        if (cur.oh.indirect()) {
-            auto og = cur.oh.id_gen();
-            const int int_id = og.getObj();
-            if (int_id <= 0 || std::cmp_greater_equal(int_id, visited_.size())) {
-                no_ci_lin_warn_if(!cur.oh.null(), "ignoring unexpected object " + og.unparse(' '));
-                continue;
-            }
-            const size_t id = static_cast<size_t>(int_id);
-            if (visited_[id]) {
-                QTC::TC("qpdf", "QPDF opt loop detected");
-                continue;
-            }
-            visited_[id] = true;
-
-            if (cur.oh.isStream()) {
-                is_stream = true;
-                if (skip_stream_parameters) {
-                    ssp = skip_stream_parameters(cur.oh);
-                }
-            } else {
-                if (Name type = cur.oh["/Type"]) {
-                    // In prepare we called pushInheritedAttributesToPage which ensures that all
-                    // genuine page tree nodes are indirect.  We therefore don't need to test direct
-                    // objects.
+        if (node.type == Node::t_unknown) {
+            node.type = Node::t_other;
+            if (!node.oh.isStream()) {
+                // In prepare we called pushInheritedAttributesToPage which ensures that all genuine
+                // page tree nodes are indirect. We therefore don't need to test direct objects.
+                if (Name type = node.oh["/Type"]) {
                     if (type == "/Page") {
-                        is_page_node = true;
-                        if (!cur.top) {
-                            continue;
-                        }
-                    } else if (first_ou.page() && type == "/Pages") {
-                        continue;
+                        node.type = Node::t_page;
+                    } else if (type == "/Pages") {
+                        node.type = Node::t_pages;
                     }
                 }
-
-                resolveCompressedObject(og, object_stream_data);
-            }
-            obj_categories_[og].update(cur.ou, cur.top);
-            if (cur.ou.page()) {
-                page_objs_.at(cur.ou.pageno).push_back(og.getObj());
             }
         }
+        bool const is_page_node = node.type == Node::t_page;
+        if ((is_page_node && !top) || (node.type == Node::t_pages && first_ou.page())) {
+            continue;
+        }
 
-        if (cur.oh.isArray()) {
-            for (auto const& item: cur.oh.as_array()) {
-                pending.emplace_back(cur.ou, item, false);
+        if (!node.category) {
+            Dictionary dict = node.oh.isStream() ? node.oh.getDict() : node.oh;
+            int ssp = 0;
+            if (node.oh.isStream()) {
+                if (skip_stream_parameters) {
+                    ssp = skip_stream_parameters(node.oh);
+                }
+            } else {
+                resolveCompressedObject(og, object_stream_data);
             }
-        } else if (Dictionary dict = is_stream ? cur.oh.getDict() : cur.oh) {
-            for (auto& [key, value]: dict) {
-                if (value.null()) {
-                    continue;
-                }
+            node.category = &obj_categories_[og];
+            node.placed_id = og.getObj();
 
-                if (is_page_node && key == "/Thumb") {
-                    // Traverse page thumbnail dictionaries as a special case. There can only ever
-                    // be one /Thumb key on a page, and we see at most one page node per call.
-                    thumb_ou = std::make_unique<ObjUser>(ObjUser::ou_thumb, cur.ou.pageno);
-                    pending.emplace_back(*thumb_ou, value, false);
-                } else if (is_page_node && (key == "/Parent")) {
-                    // Don't traverse back up the page tree
-                } else if (
-                    ssp >= 1 &&
-                    (key == "/Length" ||
-                     (ssp >= 2 && (key == "/Filter" || key == "/DecodeParms")))) {
-                    // Don't traverse into stream parameters that we are not going to write.
-                } else {
-                    pending.emplace_back(cur.ou, value, false);
+            node.refs_begin = graph.refs_.size();
+            if (node.oh.isArray()) {
+                for (auto const& item: node.oh.as_array()) {
+                    graph.append_references(item, graph.refs_);
                 }
+            } else if (dict && !is_page_node) {
+                for (auto const& [key, value]: dict) {
+                    if (value.null()) {
+                        continue;
+                    }
+                    if (ssp >= 1 &&
+                        (key == "/Length" ||
+                         (ssp >= 2 && (key == "/Filter" || key == "/DecodeParms")))) {
+                        // Don't traverse into stream parameters that we are not going to write.
+                        continue;
+                    }
+                    graph.append_references(value, graph.refs_);
+                }
+            }
+            node.refs_end = graph.refs_.size();
+        }
+
+        node.category->update(ou, top);
+        if (ou.page()) {
+            page_objs_.at(ou.pageno).push_back(node.placed_id);
+        }
+
+        if (!is_page_node) {
+            for (size_t i = node.refs_begin; i < node.refs_end; ++i) {
+                pending.emplace_back(&ou, graph.refs_.at(i));
+            }
+            continue;
+        }
+        for (auto const& [key, value]: Dictionary(node.oh)) {
+            // Don't traverse back up the page tree
+            if (value.null() || key == "/Parent") {
+                continue;
+            }
+            if (key == "/Thumb") {
+                // Traverse page thumbnail dictionaries as a special case. There can only ever be
+                // one /Thumb key on a page, and we see at most one page node per call.
+                thumb_ou = std::make_unique<ObjUser>(ObjUser::ou_thumb, ou.pageno);
+                push_refs(*thumb_ou, value);
+            } else {
+                push_refs(ou, value);
             }
         }
     }

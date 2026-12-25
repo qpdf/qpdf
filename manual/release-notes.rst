@@ -16,6 +16,12 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Enhancements
+
+    - Greatly improve performance when linearizing files, or checking linearized files, in which many
+      pages can reach the same large group of objects, such as long documents with article threads.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

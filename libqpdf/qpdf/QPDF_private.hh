@@ -675,7 +675,7 @@ class QPDF::Doc::Linearization: Common
     };
 
     class ObjUser;
-    struct UpdateObjectMapsFrame;
+    class ObjGraph;
 
     /// @brief An object's linearization category, updated incrementally as the object is
     /// reached from each of its users.
@@ -893,10 +893,11 @@ class QPDF::Doc::Linearization: Common
 
     template <typename T>
     void updateObjectMaps(
+        ObjGraph& graph,
         ObjUser const& ou,
         QPDFObjectHandle oh,
         T const& object_stream_data,
-        std::function<int(QPDFObjectHandle&)> skip_stream_parameters);
+        std::function<int(QPDFObjectHandle&)> const& skip_stream_parameters);
     static void
     resolveCompressedObject(QPDFObjGen& og, std::map<int, int> const& object_stream_data);
     static void
