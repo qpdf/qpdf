@@ -60,7 +60,7 @@ SF_FlateLzwDecode::setDecodeParms(QPDFObjectHandle decode_parms)
         }
     }
 
-    if (predictor > 1 && columns == 0) {
+    if (predictor > 1 && (columns <= 0 || colors <= 0 || bits_per_component <= 0)) {
         return false;
     }
 

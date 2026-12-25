@@ -117,9 +117,26 @@ foreach my $i (@tiff)
                  {$td->FILE => "tiff-$i.data"});
 }
 
+# A huge samples_per_pixel with a one-column row would size the
+# per-sample state far beyond the row being decoded.
+$td->runtest("tiff decode rejects excessive samples per pixel",
+             {$td->COMMAND => "predictors tiff decode tiff-01--16-1-8.data 1 268435456 1"},
+             {$td->STRING =>
+                  "TIFFPredictor created with samples_per_pixel value that is too large " .
+                  "for the row size\n",
+              $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
+# BitStream and BitWriter handle at most 32 bits at a time.
+$td->runtest("tiff decode rejects bits per sample over 32",
+             {$td->COMMAND => "predictors tiff decode tiff-01--16-1-8.data 1 1 64"},
+             {$td->STRING => "TIFFPredictor created with invalid bits_per_sample\n",
+              $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
 cleanup();
 
-$td->report(8 + (2 * scalar(@other_png)) + (4 * scalar(@tiff)));
+$td->report(10 + (2 * scalar(@other_png)) + (4 * scalar(@tiff)));
 
 sub cleanup
 {
