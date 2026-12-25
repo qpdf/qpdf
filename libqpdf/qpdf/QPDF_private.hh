@@ -690,7 +690,12 @@ class QPDF::Doc::Linearization: Common
         ///
         /// @param other_ou  The ObjUser whose traversal reached the object.
         /// @param top       Whether the object is the direct value of that user's key.
-        void update(ObjUser const& other_ou, bool top);
+        /// @param object_stream  Whether this is an object stream, reached through a member of it.
+        ///
+        /// An object stream that holds any outline object stays with the outlines, whatever else it
+        /// holds. The outline hint table describes one run of objects that starts with the one
+        /// holding the outlines dictionary.
+        void update(ObjUser const& other_ou, bool top, bool object_stream = false);
         ObjCategory() = default;
         ObjCategory(obj_category_e category, int pageno) :
             lin_category_(category),

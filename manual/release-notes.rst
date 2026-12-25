@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - When linearizing, place an object stream that contains outline objects with the outlines,
+      even if it also contains other objects, such as the pages tree. Since 12.4.2, such files were
+      written with an outline hint table that didn't describe the outlines, so that
+      :qpdf:ref:`--check-linearization`, including that of earlier qpdf versions, reported errors.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

@@ -271,7 +271,7 @@ Lin::prepare(
 }
 
 void
-Lin::ObjCategory::update(ObjUser const& other_ou, bool top)
+Lin::ObjCategory::update(ObjUser const& other_ou, bool top, bool object_stream)
 {
     auto other = other_ou.obj_category(top);
     // Figure out what category this should be when combined with `other`. Earlier parts take
@@ -288,6 +288,14 @@ Lin::ObjCategory::update(ObjUser const& other_ou, bool top)
         // If an object is referenced by more than one page, count it as being on the first one
         // for purposes of placement.
         pageno_ = std::min(this_pageno, other.pageno_);
+    }
+    auto outlines = [](obj_category_e c) { return c == c_outlines_obj || c == c_outlines; };
+    if (object_stream && min_category != c_root &&
+        (outlines(lin_category_) || outlines(other.lin_category_))) {
+        bool has_outlines_obj =
+            lin_category_ == c_outlines_obj || other.lin_category_ == c_outlines_obj;
+        lin_category_ = has_outlines_obj ? c_outlines_obj : c_outlines;
+        return;
     }
     if (min_category <= c_first_page_shared) {
         // The object is in part 4, or is already known to be referenced from the first page and at
@@ -359,6 +367,7 @@ Lin::updateObjectMaps(
 
         bool is_page_node = false;
         bool is_stream = false;
+        bool in_object_stream = false;
         int ssp = 0;
 
         if (cur.oh.indirect()) {
@@ -395,9 +404,11 @@ Lin::updateObjectMaps(
                     }
                 }
 
+                auto const member = og;
                 resolveCompressedObject(og, object_stream_data);
+                in_object_stream = og != member;
             }
-            obj_categories_[og].update(cur.ou, cur.top);
+            obj_categories_[og].update(cur.ou, cur.top, in_object_stream);
             if (cur.ou.page()) {
                 page_objs_.at(cur.ou.pageno).push_back(og.getObj());
             }
@@ -1659,6 +1670,12 @@ Lin::calculateLinearizationData(T const& object_stream_data)
 
     // Place the outline dictionary if it goes in the first page section.
     if (outlines_in_first_page) {
+        // A later page that refers to one of these objects lists it as shared.
+        for (auto const* part: {&part_outlines_obj, &part_outlines}) {
+            for (auto const& oh: *part) {
+                shared_objects[oh.getObjectID()] = true;
+            }
+        }
         append_vec(part6_, std::move(part_outlines_obj));
         append_vec(part6_, std::move(part_outlines));
     }
