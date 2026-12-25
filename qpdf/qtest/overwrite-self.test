@@ -15,7 +15,7 @@ cleanup();
 
 my $td = new TestDriver('overwrite-self');
 
-my $n_tests = 3;
+my $n_tests = 12;
 
 copy("minimal.pdf", "a.pdf");
 copy("minimal.pdf", "split-out.pdf");
@@ -30,6 +30,32 @@ $td->runtest("output is not really output for split",
 $td->runtest("don't overwrite self (split)",
              {$td->COMMAND =>
                   "qpdf --split-pages split-out-1.pdf split-out.pdf"},
+             {$td->REGEXP =>
+                  ".*split pages would overwrite.* split-out-1.pdf",
+                  $td->EXIT_STATUS => 2});
+
+copy("minimal.pdf", "b.pdf");
+foreach my $args ("--pages . b.pdf --",
+                  "--underlay b.pdf --",
+                  "--overlay b.pdf --",
+                  "--add-attachment b.pdf --",
+                  "--copy-attachments-from b.pdf --",
+                  "--copy-encryption=b.pdf",
+                  "--update-from-json=b.pdf")
+{
+    $td->runtest("don't overwrite other input ($args)",
+                 {$td->COMMAND => "qpdf a.pdf $args b.pdf"},
+                 {$td->REGEXP =>
+                      "output file b.pdf is also used as an input file.*",
+                      $td->EXIT_STATUS => 2});
+}
+$td->runtest("other input is unchanged",
+             {$td->FILE => "b.pdf"},
+             {$td->FILE => "minimal.pdf"});
+$td->runtest("don't overwrite other input (split)",
+             {$td->COMMAND =>
+                  "qpdf --split-pages a.pdf" .
+                  " --pages . split-out-1.pdf -- split-out.pdf"},
              {$td->REGEXP =>
                   ".*split pages would overwrite.* split-out-1.pdf",
                   $td->EXIT_STATUS => 2});

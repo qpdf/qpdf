@@ -16,6 +16,16 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Refuse to write the output to a file that is also read by :qpdf:ref:`--pages`,
+      :qpdf:ref:`--overlay`, :qpdf:ref:`--underlay`, :qpdf:ref:`--add-attachment`,
+      :qpdf:ref:`--copy-attachments-from`, :qpdf:ref:`--copy-encryption`, or
+      :qpdf:ref:`--update-from-json`. Previously, only the main input file was checked, and the
+      other file could be destroyed without any error or warning. This also rejects commands that
+      happened to work because qpdf had already read everything it needed from the other file.
+
 12.4.4: December 20, 2026
   - Bug fixes
 

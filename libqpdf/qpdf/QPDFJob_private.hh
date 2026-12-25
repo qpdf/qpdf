@@ -155,6 +155,9 @@ class QPDFJob::Members
 
     inline std::string const& infile_name() const;
 
+    // Return true if the job may still read from the given file while it writes its output.
+    bool is_input(std::string const& filename) const;
+
   private:
     // These default values are duplicated in help and docs.
     static int constexpr DEFAULT_OI_MIN_WIDTH = 128;
