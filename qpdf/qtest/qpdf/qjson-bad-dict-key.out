@@ -1,0 +1,5 @@
+WARNING: qjson-bad-dict-key.json (obj:1 0 R, offset 166): dictionary key should be "/name" or "n:/pdf-syntax"
+WARNING: qjson-bad-dict-key.json (obj:3 0 R, offset 661): dictionary key should be "/name" or "n:/pdf-syntax"
+WARNING: qjson-bad-dict-key.json (obj:5 0 R, offset 1006): invalid name in PDF syntax
+WARNING: qjson-bad-dict-key.json (obj:6 0 R, offset 1107): invalid name in PDF syntax
+qpdf: qjson-bad-dict-key.json: errors found in JSON

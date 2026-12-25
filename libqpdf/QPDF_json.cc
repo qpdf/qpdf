@@ -658,9 +658,21 @@ QPDF::JSONReactor::dictionaryItem(std::string const& key, JSON const& value)
     util::assertion(
         dict.isDictionary(),
         "current object is not stream or dictionary in st_object dictionary item");
-    dict.replaceKey(
-        is_pdf_name(key) ? QPDFObjectHandle::parse(key.substr(2)).getName() : key,
-        makeObject(value));
+    std::string name;
+    if (is_pdf_name(key)) {
+        try {
+            name = QPDFObjectHandle::parse(key.substr(2)).getName();
+        } catch (std::runtime_error&) {
+            error(value.getStart(), "invalid name in PDF syntax");
+            return true;
+        }
+    } else if (is_name(key)) {
+        name = key;
+    } else {
+        error(value.getStart(), "dictionary key should be \"/name\" or \"n:/pdf-syntax\"");
+        return true;
+    }
+    dict.replaceKey(name, makeObject(value));
     return true;
 }
 
@@ -745,7 +757,12 @@ QPDF::JSONReactor::makeObject(JSON const& value)
         } else if (is_name(str_v)) {
             result = QPDFObjectHandle::newName(str_v);
         } else if (is_pdf_name(str_v)) {
-            result = QPDFObjectHandle::parse(str_v.substr(2));
+            try {
+                result = QPDFObjectHandle::parse(str_v.substr(2));
+            } catch (std::runtime_error&) {
+                error(value.getStart(), "invalid name in PDF syntax");
+                result = QPDFObjectHandle::newNull();
+            }
         } else {
             QTC::TC("qpdf", "QPDF_json unrecognized string value");
             error(value.getStart(), "unrecognized string value");
