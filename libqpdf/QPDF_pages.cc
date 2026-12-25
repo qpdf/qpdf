@@ -293,13 +293,11 @@ Pages::flattenPagesTree()
     }
 
     pages.replaceKey("/Kids", Array(all_pages));
-    // /Count has not changed
-    if (pages.getKey("/Count").getUIntValue() != len) {
-        if (invalid_page_found && pages.getKey("/Count").getUIntValue() > len) {
-            pages.replaceKey("/Count", Integer(len));
-        } else {
-            throw std::runtime_error("/Count is wrong after flattening pages tree");
+    if (Integer count = pages["/Count"]; !count || std::cmp_not_equal(count.value(), len)) {
+        if (!invalid_page_found) {
+            pages.warn("/Count doesn't match the number of pages; correcting");
         }
+        pages.replaceKey("/Count", Integer(len));
     }
 }
 
@@ -543,7 +541,7 @@ QPDF::addPage(QPDFObjectHandle newpage, bool first)
     if (first) {
         m->pages.insert(newpage, 0);
     } else {
-        m->pages.insert(newpage, getRoot()["/Pages"]["/Count"].getIntValueAsInt());
+        m->pages.insert(newpage, QIntC::to_int(m->pages.size()));
     }
 }
 

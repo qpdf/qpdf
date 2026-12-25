@@ -3803,6 +3803,17 @@ test_106(QPDF& pdf, char const* arg2)
     }
 }
 
+static void
+test_107(QPDF& pdf, char const* arg2)
+{
+    // The input has 4 pages and a lower /Count. A page added at the end must follow all of them.
+    pdf.addPage(QPDFObjectHandle::parse("<< /Type /Page /MediaBox [0 0 1 1] >>"), false);
+    auto const& pages = pdf.getAllPages();
+    assert(pages.size() == 5);
+    assert(pages.at(4).getKey("/MediaBox").unparse() == "[ 0 0 1 1 ]");
+    assert(pdf.getRoot().getKey("/Pages").getKey("/Count").getIntValue() == 5);
+}
+
 void
 runtest(int n, char const* filename1, char const* arg2)
 {
@@ -3905,7 +3916,7 @@ runtest(int n, char const* filename1, char const* arg2)
         {90, test_90},   {91, test_91},   {92, test_92},   {93, test_93},   {94, test_94},
         {95, test_95},   {96, test_96},   {97, test_97},   {98, test_98},   {99, test_99},
         {100, test_100}, {101, test_101}, {102, test_102}, {103, test_103}, {104, test_104},
-        {105, test_105}, {106, test_106}};
+        {105, test_105}, {106, test_106}, {107, test_107}};
 
     auto fn = test_functions.find(n);
     if (fn == test_functions.end()) {
