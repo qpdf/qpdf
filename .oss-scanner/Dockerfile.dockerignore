@@ -1,0 +1,4 @@
+# The scanner adds .git to the image itself.
+.git
+cmake-build-*
+**/*~

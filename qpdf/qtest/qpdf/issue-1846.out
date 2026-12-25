@@ -1,0 +1,4 @@
+WARNING: issue-1846.pdf, object 6 0 at offset 333: loop detected while traversing /AcroForm
+WARNING: issue-1846.pdf, object 7 0 at offset 384: encountered a top-level field with an invalid /Parent entry while traversing /AcroForm; removing /Parent
+WARNING: issue-1846.pdf, object 8 0 at offset 435: encountered a top-level field with an invalid /Parent entry while traversing /AcroForm; removing /Parent
+test 103 done

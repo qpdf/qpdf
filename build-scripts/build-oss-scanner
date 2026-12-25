@@ -1,0 +1,3 @@
+#!/bin/bash
+set -ex
+docker build --build-arg ALLOW_TEST_FAILURES=0 -t oss-scanner -f .oss-scanner/Dockerfile .
