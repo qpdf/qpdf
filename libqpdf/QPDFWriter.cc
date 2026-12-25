@@ -1478,6 +1478,8 @@ impl::Writer::writeTrailer(
     trailer_e which, int size, bool xref_stream, qpdf_offset_t prev, int linearization_pass)
 {
     auto trailer = trimmed_trailer();
+    // /Size is required, but a trailer that was recovered from a damaged file may not have it.
+    trailer.replace("/Size", Integer(size));
     if (xref_stream) {
         cur_data_key.clear();
     } else {
