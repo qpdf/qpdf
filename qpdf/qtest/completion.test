@@ -14,6 +14,12 @@ cleanup();
 
 my $td = new TestDriver('completion');
 
+if (exists $ENV{'QPDF_SKIP_COMPLETION_TESTS'}) {
+    $td->emphasize("skipping completion tests by request");
+    $td->report(0);
+    exit(0);
+}
+
 my $n_tests = 2;
 $td->runtest("check generated bash completion",
              {$td->COMMAND => "qpdf --completion-bash"},

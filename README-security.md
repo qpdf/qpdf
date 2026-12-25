@@ -1,5 +1,7 @@
 # Handling Security Reports
 
+Note: when changing this file, see also .oss-scanner/threat_model.md and .oss-scanner/report_guidelines.md.
+
 This file is for qpdf maintainers. It says how security reports are handled: what goes in commits, release notes and advisories, and when. It doesn't prescribe a working procedure; each maintainer has their own. AI working for a maintainer follows these rules just as a person does. What reporters and packagers can expect is in [SECURITY.md](./SECURITY.md), which also says what counts as a vulnerability.
 
 A security bug comes to us as a GitHub repository security advisory, identified by a GHSA ID such as GHSA-3v42-h8mj-8q3h, as a regular issue, or as both. When one is reported by email, the maintainer asks the reporter to file an advisory, or files one, unless there's a compelling reason not to. A regular issue gets an advisory only when the maintainer judges that the bug warrants one, and the maintainer may convert the issue to an advisory for it. Throughout qpdf's history, security bugs have been fixed through the regular issue workflow, and most still are. An advisory adds triage, scoring, a CVE request and a coordinated publication; that work is worth its cost for a serious bug, but maintainer time and attention are scarce, and for most crafted-input bugs they are better spent on the fix.
