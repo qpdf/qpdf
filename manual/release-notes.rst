@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Report an incorrect password when opening an encrypted file whose ``startxref`` is more than
+      1024 bytes before the end of the file, for example because padding follows ``%%EOF``. Such a
+      file was opened with no password or a wrong password and left without a decryption key, and
+      :qpdf:ref:`--requires-password` reported that no password was required.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
