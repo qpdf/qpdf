@@ -16,6 +16,13 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Installation Changes
+
+    - The Windows installers can add qpdf to a ``PATH`` of up to about 8,000 characters, including
+      with ``/ADD_TO_PATH``. Previously, if ``PATH`` was longer than about 1,000 characters, they
+      showed a warning, even during a silent install, and left ``PATH`` unchanged.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
