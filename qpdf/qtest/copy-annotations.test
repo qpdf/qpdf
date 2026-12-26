@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('copy-annotations');
 
-my $n_tests = 48;
+my $n_tests = 54;
 
 $td->runtest("complex copy annotations",
              {$td->COMMAND =>
@@ -111,6 +111,34 @@ $td->runtest("page extraction with fields",
 $td->runtest("check output",
              {$td->FILE => "a.pdf"},
              {$td->FILE => "fields-pages-out.pdf"});
+# The source has one text field with a separate widget on each of three pages.
+$td->runtest("copy pages with a shared field twice",
+             {$td->COMMAND => "qpdf --empty --pages one-field-three-pages.pdf 1,2,1,2 -- a.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+my $field_names = 'perl -ne "print if /fullname/"';
+my $customer = '        "fullname": "Customer",' . "\n";
+my $second_customer = '        "fullname": "Customer+1",' . "\n";
+$td->runtest("independent field per copy, shared across pages",
+             {$td->COMMAND => "qpdf --json --json-key=acroform a.pdf",
+              $td->FILTER => $field_names},
+             {$td->STRING => ($customer x 2) . ($second_customer x 2), $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("copy shared fields from the primary input",
+             {$td->COMMAND => "qpdf one-field-three-pages.pdf --pages . 1,2,1,2 -- a.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+$td->runtest("copies from the primary keep their shared field",
+             {$td->COMMAND => "qpdf --json --json-key=acroform a.pdf",
+              $td->FILTER => $field_names},
+             {$td->STRING => ($customer x 2) . ($second_customer x 2), $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("split two widgets of the same field into one file",
+             {$td->COMMAND => "qpdf --split-pages=2 one-field-three-pages.pdf split-out.pdf"},
+             {$td->STRING => "", $td->EXIT_STATUS => 0});
+$td->runtest("split pages keep their shared field",
+             {$td->COMMAND => "qpdf --json --json-key=acroform split-out-1-2.pdf",
+              $td->FILTER => $field_names},
+             {$td->STRING => $customer x 2, $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
 $td->runtest("page splitting with fields",
              {$td->COMMAND =>
                   "qpdf --static-id" .
