@@ -25,6 +25,12 @@ more detail.
     - Remove the key ``Bits`` from the output of :qpdf:ref:`--job-json-help`. It was never possible
       to use it.
 
+    - Report an error when the output can't be written completely, such as when the disk is full.
+      Previously, the error could be missed, and qpdf would exit successfully after creating an
+      empty or truncated file. With :qpdf:ref:`--replace-input`, that file replaced the input. The
+      input is left untouched in this case, and the unfinished temporary file is removed whenever
+      writing it fails.
+
   - Other Changes
 
     - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the

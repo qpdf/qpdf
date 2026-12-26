@@ -84,6 +84,38 @@ namespace
         std::string prefix;
         std::string filename;
     };
+
+    /// @brief Removes a file on destruction unless release() has been called.
+    class FileRemover final
+    {
+      public:
+        FileRemover() = default;
+        FileRemover(FileRemover const&) = delete;
+        FileRemover& operator=(FileRemover const&) = delete;
+        ~FileRemover()
+        {
+            if (!filename_.empty()) {
+                try {
+                    QUtil::remove_file(filename_.c_str());
+                } catch (QPDFSystemError&) {
+                    // Let the error that is already being handled be the one that is reported.
+                }
+            }
+        }
+        void
+        set(std::string const& filename)
+        {
+            filename_ = filename;
+        }
+        void
+        release()
+        {
+            filename_.clear();
+        }
+
+      private:
+        std::string filename_;
+    };
 } // namespace
 
 ImageOptimizer::ImageOptimizer(
@@ -3069,12 +3101,16 @@ QPDFJob::writeOutfile(QPDF& pdf)
     if (m->json_version) {
         writeJSON(pdf);
     } else {
+        // Declare temp_remover before the writer so that the writer closes the file before it is
+        // removed.
+        FileRemover temp_remover;
         // Writer must have block scope so the output file will be closed after write() finishes.
         Writer w(pdf, m->w_cfg);
         if (m->replace_input) {
             // Create the temporary file exclusively, under a name that can't be predicted, so
             // nothing planted at that path, such as a symbolic link, is written through.
             w.setOutputFile(temp_out.data(), util::create_new_file(temp_out.data()), true);
+            temp_remover.set(temp_out);
         } else if (!m->outfilename.empty()) {
             w.setOutputFilename(m->outfilename.data());
         } else {
@@ -3085,6 +3121,7 @@ QPDFJob::writeOutfile(QPDF& pdf)
         }
         setWriterOptions(w);
         w.write();
+        temp_remover.release();
     }
     if (!m->outfilename.empty()) {
         doIfVerbose([&](Pipeline& v, std::string const& prefix) {
@@ -3141,4 +3178,7 @@ QPDFJob::writeJSON(QPDF& pdf)
         fp = m->log->getSave();
     }
     doJSON(pdf, fp.get());
+    if (fc) {
+        fp->finish();
+    }
 }

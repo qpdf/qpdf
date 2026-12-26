@@ -815,11 +815,10 @@ writeJSONStreamFile(
     std::string const& file_prefix)
 {
     auto filename = file_prefix + "-" + std::to_string(id);
-    auto* f = QUtil::safe_fopen(filename.c_str(), "wb");
-    Pl_StdioFile f_pl{"stream data", f};
+    QUtil::FileCloser fc(QUtil::safe_fopen(filename.c_str(), "wb"));
+    Pl_StdioFile f_pl{"stream data", fc.f};
     stream.writeStreamJSON(version, jw, qpdf_sj_file, decode_level, &f_pl, filename);
     f_pl.finish();
-    fclose(f);
 }
 
 void
