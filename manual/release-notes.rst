@@ -16,6 +16,15 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - When reading with recovery disabled (:qpdf:ref:`--suppress-recovery` or
+      ``QPDF::setAttemptRecovery(false)``), if the cross-reference table gives the offset of one
+      object where another object is found, don't use what is found there as the value of the other
+      object. It may be an old revision of that object. The object that was asked for still resolves
+      to null with a warning.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
