@@ -2332,10 +2332,15 @@ Related Options
 
    .. help: restrict document annotation
 
+      Use this option only between --encrypt and its terminating --.
+
       Enable/disable modifying annotations including making comments
       and filling in form fields. For 128-bit and 256-bit encryption,
       this also enables editing, creating, and deleting form fields
       unless --modify-other=n or --modify=none is also specified.
+
+   Use this option only between :qpdf:ref:`--encrypt` and its
+   terminating ``--``.
 
    Enable/disable modifying annotations including making comments and
    filling in form fields. The default is to be fully permissive. For
@@ -2369,9 +2374,14 @@ Related Options
 
    .. help: restrict form filling
 
+      Use this option only between --encrypt and its terminating --.
+
       Enable/disable whether filling form fields is allowed even if
       modification of annotations is disabled. This option is not
       available with 40-bit encryption.
+
+   Use this option only between :qpdf:ref:`--encrypt` and its
+   terminating ``--``.
 
    Enable/disable whether filling form fields is allowed even if
    modification of annotations is disabled. The default is to be fully
@@ -2400,6 +2410,8 @@ Related Options
 
    .. help: restrict document modification
 
+      Use this option only between --encrypt and its terminating --.
+
       For 40-bit files, modify-opt may only be y or n and controls all
       aspects of document modification.
 
@@ -2413,6 +2425,9 @@ Related Options
       form: --modify-other=n --annotate=n
       assembly: --modify-other=n --annotate=n --form=n
       none: --modify-other=n --annotate=n --form=n --assemble=n
+
+   Use this option only between :qpdf:ref:`--encrypt` and its
+   terminating ``--``.
 
    For 40-bit files, :samp:`{modify-opt}` may only be ``y`` or ``n``
    and controls all aspects of document modification. The default is

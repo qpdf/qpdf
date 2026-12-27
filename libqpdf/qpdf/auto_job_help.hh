@@ -588,6 +588,8 @@ encryption.
 )");
 ap.addOptionHelp("--annotate", "encryption", "restrict document annotation", R"(--annotate=[y|n]
 
+Use this option only between --encrypt and its terminating --.
+
 Enable/disable modifying annotations including making comments
 and filling in form fields. For 128-bit and 256-bit encryption,
 this also enables editing, creating, and deleting form fields
@@ -605,6 +607,8 @@ accessibility.
 )");
 ap.addOptionHelp("--form", "encryption", "restrict form filling", R"(--form=[y|n]
 
+Use this option only between --encrypt and its terminating --.
+
 Enable/disable whether filling form fields is allowed even if
 modification of annotations is disabled. This option is not
 available with 40-bit encryption.
@@ -617,6 +621,8 @@ other --modify options. This option is not available with 40-bit
 encryption.
 )");
 ap.addOptionHelp("--modify", "encryption", "restrict document modification", R"(--modify=modify-opt
+
+Use this option only between --encrypt and its terminating --.
 
 For 40-bit files, modify-opt may only be y or n and controls all
 aspects of document modification.
