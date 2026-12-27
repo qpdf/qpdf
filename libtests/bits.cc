@@ -167,6 +167,17 @@ test()
     bw.flush();
     print_buffer(bp);
 
+    // Widths over 32 are rejected by write_bits; a negative value must
+    // reach that check instead of shifting by the width first.
+    for (size_t bits: {33, 64}) {
+        try {
+            bw.writeBitsSigned(-1, bits);
+            std::cout << "no exception for " << bits << " bits\n";
+        } catch (std::exception& e) {
+            std::cout << "exception: " << e.what() << '\n';
+        }
+    }
+
     delete bp;
 }
 

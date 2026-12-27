@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Bug fixes
+
+    - Fix undefined behavior in ``BitWriter::writeBitsSigned`` for a negative
+      value with a width of 64 or more bits: it shifted by the width before
+      the underlying writer rejected widths over 32 bits. Oversized widths
+      now consistently throw ``std::out_of_range``.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
