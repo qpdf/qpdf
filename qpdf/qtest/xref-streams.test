@@ -14,7 +14,7 @@ cleanup();
 
 my $td = new TestDriver('xref-streams');
 
-my $n_tests = 5;
+my $n_tests = 6;
 
 # Handle xref stream with more entries than reported (bug 2872265)
 $td->runtest("xref with short size",
@@ -32,6 +32,12 @@ $td->runtest("show new xref stream",
                   $td->FILTER => "perl filter-xref-offsets.pl"},
              {$td->FILE => "xref-with-short-size-new.out",
               $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+# The expected size, 9 * 477218589 = 4294967301, is 5 modulo 2**32, which is the actual size.
+$td->runtest("xref with expected size over 32 bits",
+             {$td->COMMAND => "qpdf --show-xref xref-stream-size-wrap.pdf"},
+             {$td->FILE => "xref-stream-size-wrap.out",
+              $td->EXIT_STATUS => 3},
              $td->NORMALIZE_NEWLINES);
 # Handle appended file that reuses the xref stream object number
 $td->runtest("override xref stream - xref",

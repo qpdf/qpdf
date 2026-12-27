@@ -1,0 +1,9 @@
+WARNING: xref-stream-size-wrap.pdf: file is damaged
+WARNING: xref-stream-size-wrap.pdf (xref stream, offset 207): Cross-reference stream data has the wrong size; expected = 4294967301; actual = 5
+WARNING: xref-stream-size-wrap.pdf: Attempting to reconstruct cross-reference table
+WARNING: xref-stream-size-wrap.pdf: error decoding candidate xref stream while recovering damaged file
+1/0: uncompressed; offset = 9
+2/0: uncompressed; offset = 58
+3/0: uncompressed; offset = 117
+4/0: uncompressed; offset = 207
+qpdf: operation succeeded with warnings

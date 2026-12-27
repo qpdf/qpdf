@@ -1054,7 +1054,8 @@ Objects::processXRefStream(
 
     std::shared_ptr<Buffer> bp = xref_obj.getStreamData(qpdf_dl_specialized);
     size_t actual_size = bp->getSize();
-    auto expected_size = toS(entry_size) * toS(num_entries);
+    // The product fits in qpdf_offset_t (see processXRefSize) but not necessarily in size_t.
+    auto expected_size = toULL(entry_size) * toULL(num_entries);
 
     if (expected_size != actual_size) {
         QPDFExc x = damaged(
