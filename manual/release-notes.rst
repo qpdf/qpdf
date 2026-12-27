@@ -16,6 +16,14 @@ more detail.
 
 .. x.y.z: not yet released
 
+  - Bug fixes
+
+    - Cap the length of the short, fixed tokens that are read while looking for the ``startxref``,
+      ``trailer``, ``stream``, ``endstream``, and ``obj`` keywords and while reading the object
+      header (``n n obj``), so that a long run of non-delimiter bytes where such a token is expected
+      is rejected as soon as the cap is exceeded instead of accumulating in a single token whose
+      size is proportional to the input. This bounds the memory used when parsing a damaged file.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
