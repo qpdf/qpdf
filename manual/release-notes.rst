@@ -16,6 +16,12 @@ more detail.
 
 .. x.y.z: not yet released
 
+12.4.5: not yet released
+  - Other Changes
+
+    - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the
+      instructions for AI agents have been updated.
+
 12.4.4: December 20, 2026
   - Bug fixes
 
