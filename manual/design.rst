@@ -476,6 +476,8 @@ These problems were solved by splitting ``QPDFObject`` into
 Casting Policy
 --------------
 
+.. CONTRIBUTING.md links to this section.
+
 This section describes the casting policy followed by qpdf's
 implementation. This is no concern to qpdf's end users and largely of no
 concern to people writing code that uses qpdf, but it could be of

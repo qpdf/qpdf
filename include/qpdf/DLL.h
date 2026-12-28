@@ -63,6 +63,8 @@
 
 /*
 
+contributing/public-api.md refers to this comment.
+
 Here's what's happening. See also https://gcc.gnu.org/wiki/Visibility
 for a more in-depth discussion.
 
@@ -134,6 +136,20 @@ What does this mean:
 To achieve this, we use QPDF_DLL_CLASS to export classes, QPDF_DLL to
 export methods, and QPDF_DLL_PRIVATE to unexport private methods in
 exported classes.
+
+Destructors of base classes:
+
+* Common compilers such as gcc and clang put a class's vtable in the
+  source file that implements its first virtual function that is
+  neither inline nor pure virtual. If a class has no such function,
+  they generate a copy of the vtable wherever it is needed, and the
+  library may not export one. We have seen this problem with mingw.
+
+* To avoid this, if a class has virtual functions, none of which are
+  pure virtual, and other classes may be derived from it, declare its
+  destructor in the header without "= default", and implement it in
+  the source file. A comment on each of these destructors refers to
+  this one. Search for "QPDF_DLL_CLASS in DLL.h" to find them.
 
 */
 

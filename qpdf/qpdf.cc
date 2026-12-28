@@ -31,7 +31,7 @@ realmain(int argc, char* argv[])
 
     QPDFJob j;
     try {
-        // See "HOW TO ADD A COMMAND-LINE ARGUMENT" in README-developer.
+        // See contributing/command-line-options.md.
         j.initializeFromArgv(argv);
         j.run();
     } catch (QPDFUsage& e) {

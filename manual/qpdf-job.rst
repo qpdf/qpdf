@@ -187,8 +187,8 @@ This section describes some of the design rationale and history behind
 
 Documentation of ``QPDFJob`` is divided among three places:
 
-- "HOW TO ADD A COMMAND-LINE ARGUMENT" in :file:`README-developer`
-  provides a quick reminder of how to add a command-line argument.
+- The source file :file:`contributing/command-line-options.md` explains how to
+  add a command-line option.
 
 - The source file :file:`generate_auto_job` has a detailed explanation
   about how ``QPDFJob`` and ``generate_auto_job`` work together.

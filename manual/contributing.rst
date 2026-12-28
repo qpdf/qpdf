@@ -1,6 +1,3 @@
-.. _contributing:
-.. _code-formatting:
-
 Contributing to qpdf
 ====================
 

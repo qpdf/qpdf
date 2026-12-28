@@ -325,7 +325,8 @@ Options for Working on qpdf
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 ENABLE_COVERAGE
-  Compile with ``--coverage``. See README-developer.md for
+  Compile with ``--coverage``. See "Coverage" in
+  :file:`contributing/building.md` in the source repository for
   information about generating coverage reports.
 
 ENABLE_QTC

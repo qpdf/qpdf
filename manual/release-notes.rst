@@ -591,7 +591,7 @@ more detail.
     - The file ``.idea/cmake.xml`` has been removed. Instead of
       shipping with some CMake profiles in the CLion-specific
       configuration, we now include a ``CMakePresets.json``. There is
-      information about using it in ``README-contributor.md``. For
+      information about using it in ``contributing/building.md``. For
       most users, running ``cmake`` in the normal way is fine.
       Suggestions are welcome. None of the official builds use cmake
       presets at the time of initial introduction.
@@ -939,9 +939,9 @@ more detail.
     - The qpdf test suite now passes when qpdf is linked with an
       alternative ``zlib`` implementation. There are no dependencies
       anywhere in the qpdf test suite on any particular ``zlib``
-      output. Consult the ``ZLIB COMPATIBILITY`` section of
-      ``README-contributor.md`` for a detailed explanation of how to
-      maintain this.
+      output. Consult "Comparing PDF Files" in
+      ``contributing/testing.md`` for an explanation of how to maintain
+      this.
 
     - The official Windows installers now offers to modify ``PATH``
       when installing qpdf.
@@ -1487,10 +1487,11 @@ more detail.
       consistent with how JSON v2 behaves.
 
     - A new chapter on contributing to qpdf has been added to the
-      documentation. See :ref:`contributing`.
+      documentation. (Superseded: moved to ``CONTRIBUTING.md`` in the
+      repository.)
 
     - The qpdf source code is now formatted automatically with
-      ``clang-format``. See :ref:`code-formatting` for information.
+      ``clang-format``.
 
     - Test coverage with ``QTC`` is enabled during development but
       compiled out of distributed qpdf binaries by default. This

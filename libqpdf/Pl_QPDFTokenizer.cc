@@ -32,7 +32,7 @@ Pl_QPDFTokenizer::Pl_QPDFTokenizer(
     m->tokenizer.includeIgnorable();
 }
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in DLL.h
 Pl_QPDFTokenizer::~Pl_QPDFTokenizer() = default;
 
 void

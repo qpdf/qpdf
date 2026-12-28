@@ -177,8 +177,8 @@ class QPDFJob
     //   needed, which you can't do with references. Returning pointers instead of references makes
     //   for a more uniform interface.
 
-    // Maintainer documentation: see the section in README-developer called "HOW TO ADD A
-    // COMMAND-LINE ARGUMENT", which contains references to additional places in the documentation.
+    // Maintainer documentation: see contributing/command-line-options.md in the source tree, which
+    // contains references to additional places in the documentation.
 
     class Config;
 
