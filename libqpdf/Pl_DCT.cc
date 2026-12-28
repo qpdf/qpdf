@@ -157,7 +157,7 @@ Pl_DCT::Pl_DCT(
 {
 }
 
-// Must be explicit and not inline -- see QPDF_DLL_CLASS in CONTRIBUTING.md
+// Must be explicit and not inline -- see QPDF_DLL_CLASS in DLL.h
 Pl_DCT::~Pl_DCT() = default;
 
 void

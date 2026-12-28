@@ -15,4 +15,5 @@ cd $(dirname $0)
 cspell '**/*.hh' 'include/qpdf/*.h' '**/*.cc' \
        'manual/*.rst' 'manual/*.in' 'manual/_ext/*.py' \
        '**/CMakeLists.txt' 'README*.md' 'TODO*.md' CONTRIBUTING.md AGENTS.md SECURITY.md \
+       'contributing/*.md' \
        'README*.txt' ChangeLog

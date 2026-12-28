@@ -15,6 +15,9 @@ using namespace std::literals;
 
 namespace qpdf
 {
+    // contributing/library-code.md explains how to use these classes and how their methods differ
+    // from the ones in QPDFObjectHandle. Keep it up to date.
+
     class Array final: public BaseHandle
     {
       public:

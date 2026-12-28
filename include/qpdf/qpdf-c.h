@@ -1035,6 +1035,9 @@ extern "C" {
      * valid range of values. For details about the available parameters and their meanings see
      * `qpdf/global.hh`.
      *
+     * All threads share these settings, and access to them isn't synchronized. Change them before
+     * you use qpdf in more than one thread.
+     *
      * @param param[in] The parameter to be set. Must be one of the values defined in the
      *                  qpdf_param_e enumeration.
      * @param value[in] The value to assign to the specified parameter. Interpretation of this value

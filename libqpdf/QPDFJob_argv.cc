@@ -1,6 +1,6 @@
 #include <qpdf/QPDFJob.hh>
 
-// See "HOW TO ADD A COMMAND-LINE ARGUMENT" in README-developer.md.
+// See contributing/command-line-options.md.
 
 #include <cstring>
 #include <iostream>

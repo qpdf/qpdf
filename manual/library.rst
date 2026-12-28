@@ -42,7 +42,11 @@ The qpdf library is safe to use in a multithreaded program, but no
 individual ``qpdf`` object instance (including ``QPDF``,
 ``QPDFObjectHandle``, or ``QPDFWriter``) can be used in more than one
 thread at a time. Multiple threads may simultaneously work with
-different instances of these and all other qpdf objects.
+different instances of these and all other qpdf objects. The global
+options and limits in ``qpdf::global`` are an exception. All threads
+share them, and access to them isn't synchronized, so change them before
+you use qpdf in more than one thread. This also applies if you change
+them through ``QPDFJob``.
 
 .. _using.other-languages:
 

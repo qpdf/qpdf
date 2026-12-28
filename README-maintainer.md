@@ -2,9 +2,8 @@
 
 This file contains notes of interest only to maintainers of qpdf.
 
-For information also of interest to contributors and other developers that want to modify qpdf 
-please see [README-developer.md](./README-developer.md). This information used to be part 
-of this file, but was split off to make it easier for new developers to find relevant information.
+For information that is of interest to everyone who works on qpdf, see
+[CONTRIBUTING.md](./CONTRIBUTING.md).
 
 
 ## Contents
@@ -13,6 +12,8 @@ of this file, but was split off to make it easier for new developers to find rel
 * [GOOGLE OSS-FUZZ](#google-oss-fuzz)
 * [RELEASE PREPARATION](#release-preparation)
 * [CREATING A RELEASE](#creating-a-release)
+* [DOCS ON readthedocs.org](#docs-on-readthedocsorg)
+* [CMAKE notes](#cmake-notes)
 * [VCPKG](#vcpkg)
 
 
@@ -185,7 +186,15 @@ of this file, but was split off to make it easier for new developers to find rel
   * Prefix with `SKIP_PERF=1` to skip performance test.
   * Prefix with `SKIP_TESTS=1` to skip test suite run.
 
-  See "ABI checks" for details about the process.
+  See [Checking the ABI](./contributing/public-api.md#checking-the-abi)
+  for details about the process.
+
+  Running the old test suite with the new library isn't enough by
+  itself. The qpdf CLI does its work through QPDFJob, so in most
+  tests, a lot of the public API doesn't cross the shared library
+  boundary. That's why the check also compares symbols and object
+  sizes.
+
   End state:
   * /tmp/check-abi/perf contains the performance comparison
   * /tmp/check-abi/old contains old sizes and library
@@ -305,6 +314,56 @@ This release was signed by ejb@ql.org.
 * Update and publish the security advisories fixed in the release, as
   described in "After Release" in
   [README-security.md](./README-security.md).
+
+## DOCS ON readthedocs.org
+
+To check docs on readthedocs.io without running all of CI, push to the
+doc-check branch. Then visit https://qpdf.readthedocs.io/en/doc-check/
+Building docs from pull requests is also enabled.
+
+How it was set up:
+
+* Registered for an account at readthedocs.org with my github account
+* Project page: https://readthedocs.org/projects/qpdf/
+* Docs: https://qpdf.readthedocs.io/
+* Admin -> Settings
+  * Set project home page
+  * Advanced
+    * Show version warning
+    * Default version: stable
+  * Email Notifications: set email address for build failures
+
+At this time, there is nothing in .github/workflows to support this.
+It's all set up as an integration directly between github and
+readthedocs.
+
+The way readthedocs.org does stable and versions doesn't exactly work
+for qpdf. My tagging convention is different from what they expect,
+and I don't need versions for every point release. I have the
+following branching strategy to support docs:
+
+* x.y -- points to the latest x.y.z release
+* stable -- points to the latest release
+
+The release process includes updating the appropriate branches and
+activating versions.
+
+## CMAKE notes
+
+To verify the various cmake options and their interactions, several
+manual tests were done:
+
+* Break installed qpdf executables (qpdf, fix-qdf, zlib-flate), the
+  shared library, and DLL.h to ensure that other qpdf installations do
+  not interfere with building from source
+
+* Build static only and shared only
+
+* Install separate components separately
+
+* Build only HTML docs and only PDF docs
+
+* Try MAINTAINER_MODE without BUILD_DOC
 
 ## VCPKG
 

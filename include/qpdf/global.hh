@@ -27,6 +27,11 @@
 
 #include <cstdint>
 
+/// @brief Settings that apply to the whole library.
+///
+/// All threads share these settings, and access to them isn't synchronized. Change them before you
+/// use qpdf in more than one thread. This is an exception to the rule that threads may use qpdf at
+/// the same time if they work with different objects.
 namespace qpdf::global
 {
     /// Helper function to translate result codes into C++ exceptions - for qpdf internal use only.

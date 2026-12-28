@@ -4,6 +4,7 @@
 #include <qpdf/Util.hh>
 #include <qpdf/global.hh>
 
+#include <atomic>
 #include <limits>
 #include <utility>
 
@@ -151,12 +152,15 @@ namespace qpdf::global
         static void
         error()
         {
-            if (l.errors_ < std::numeric_limits<uint32_t>::max()) {
-                ++l.errors_;
+            // The library calls this while it works on a file, so threads that work on different
+            // files can call it at the same time. Stop at the maximum rather than going back to 0.
+            auto count = l.errors_.load();
+            while (count < std::numeric_limits<uint32_t>::max() &&
+                   !l.errors_.compare_exchange_weak(count, count + 1)) {
             }
         }
 
-        static uint32_t const&
+        static uint32_t
         errors()
         {
             return l.errors_;
@@ -170,7 +174,7 @@ namespace qpdf::global
 
         static Limits l;
 
-        uint32_t errors_{0};
+        std::atomic<uint32_t> errors_{0};
 
         uint32_t doc_max_warnings_{0};
         uint32_t parser_max_nesting_{499};

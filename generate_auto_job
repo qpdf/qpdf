@@ -16,8 +16,8 @@ from contextlib import contextmanager
 
 # Documentation of QPDFJob is divided among three places:
 #
-# * "HOW TO ADD A COMMAND-LINE ARGUMENT" in README-developer provides
-#   a quick reminder for how to add a command-line argument
+# * contributing/command-line-options.md explains how to add a
+#   command-line option
 #
 # * This file has a detailed explanation about how QPDFJob and
 #   generate_auto_job work together
@@ -1450,11 +1450,6 @@ A complete manual can be found at https://qpdf.readthedocs.io.
 
         if flag in expected:
             options_seen.add(flag)
-        elif flag.startswith('__'):
-            # This marks a flag that has no JSON equivalent because it
-            # is handled in some other fashion.
-            options_seen.add(flag[2:])
-            return
         elif isinstance(j, str):
             if not flag.startswith('_'):
                 raise Exception(f'json: {flag} has a description'
@@ -1485,6 +1480,11 @@ A complete manual can be found at https://qpdf.readthedocs.io.
                     f'beginDict(bindJSON(&Handlers::begin{identifier}),'
                     f' bindBare(&Handlers::end{identifier})); // {path}')
             for k, v in j.items():
+                if k.startswith('__'):
+                    # This marks a flag that has no JSON equivalent
+                    # because it is handled in some other fashion.
+                    options_seen.add(k[2:])
+                    continue
                 schema_key = self.flag_to_schema_key(k)
                 subpath = f'{path}.{schema_key}'
                 self.json_init.append(f'pushKey("{schema_key}");')

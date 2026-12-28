@@ -22,6 +22,7 @@ close(F);
 my @bad_json = (
     "bare-option-false",
     "choice-mismatch",
+    "encrypt-bits",
     "encrypt-duplicate-key-length",
     "encrypt-missing-password",
     "encrypt-no-key-length",

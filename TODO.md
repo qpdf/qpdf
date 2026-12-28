@@ -43,6 +43,8 @@ with modern equivalent. Key updates are:
 Next steps are:
 
 * review function signatures in the public API
+* read contributing/library-code.md and, for anything that feels off, fix the code and docs
+* when the API is frozen, the table in library-code.md needs to move to the manual
 
 Except for the above, prefer to make modernization changes as part of other updates.
 
@@ -203,6 +205,8 @@ Fuzz Errors
 ABI Changes
 ===========
 
+This is duplicated in files referenced by CONTRIBUTING.md. Search for ABI.
+
 This is a list of changes to make next time there is an ABI change. Comments appear in the code
 prefixed by "ABI".
 
@@ -213,6 +217,8 @@ Always:
 * Check discussion "qpdf X planning" where X is the next major version. This should be tagged `abi`
 
 For qpdf 12, see https://github.com/qpdf/qpdf/discussions/785
+
+See also contributing/global-options.md, which implies other things we should automate.
 
 C++ Version Changes
 ===================
