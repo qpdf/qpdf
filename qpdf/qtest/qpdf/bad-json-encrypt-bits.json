@@ -1,0 +1,9 @@
+{
+  "encrypt": {
+    "userPassword": "",
+    "ownerPassword": "someOwnerThing",
+    "Bits": "256",
+    "256bit": {
+    }
+  }
+}

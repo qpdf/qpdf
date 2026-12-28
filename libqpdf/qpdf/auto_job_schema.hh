@@ -33,7 +33,6 @@ static constexpr char const* JOB_SCHEMA_DATA = R"({
   "encrypt": {
     "userPassword": "specify user password",
     "ownerPassword": "specify owner password",
-    "Bits": null,
     "40bit": {
       "annotate": "restrict document annotation",
       "extract": "restrict text/graphic extraction",

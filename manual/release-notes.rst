@@ -22,6 +22,9 @@ more detail.
     - Fix a data race in the count that ``qpdf::global::limit_errors`` returns. If several threads
       were reading files that exceeded a limit, some errors might not have been counted.
 
+    - Remove the key ``Bits`` from the output of :qpdf:ref:`--job-json-help`. It was never possible
+      to use it.
+
   - Other Changes
 
     - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the
