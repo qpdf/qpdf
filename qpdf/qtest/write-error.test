@@ -1,0 +1,64 @@
+#!/usr/bin/env perl
+require 5.008;
+use warnings;
+use strict;
+
+unshift(@INC, '.');
+require qpdf_test_helpers;
+
+chdir("qpdf") or die "chdir testdir failed: $!\n";
+
+require TestDriver;
+
+cleanup();
+
+my $td = new TestDriver('write-error');
+
+# These tests rely on /dev/full or on the shell's ulimit.
+if (($^O eq 'MSWin32') || ($^O eq 'Win32') || ($^O eq 'msys') || ($^O eq 'cygwin'))
+{
+    $td->report(0);
+    exit 0;
+}
+
+my $n_tests = 3;
+
+# /dev/full fails with ENOSPC when data is written to it. The output of these tests is smaller than
+# stdio's buffer, so the error only happens when the buffer is flushed.
+if (-c "/dev/full")
+{
+    foreach my $d (['', 'qpdf output'],
+                   ['--deterministic-id', 'qpdf output'],
+                   ['--linearize', 'qpdf output'],
+                   ['--json-output', 'json output'])
+    {
+        my ($args, $identifier) = @$d;
+        ++$n_tests;
+        $td->runtest("output to full device ($args)",
+                     {$td->COMMAND => "qpdf $args minimal.pdf /dev/full"},
+                     {$td->STRING => "qpdf: $identifier: Pl_StdioFile::finish:" .
+                          " No space left on device\n",
+                          $td->EXIT_STATUS => 2},
+                     $td->NORMALIZE_NEWLINES);
+    }
+}
+
+# With SIGXFSZ ignored, writing past the file size limit fails with EFBIG. The limit is lower than
+# the size of the output.
+system("cp lin2.pdf auto-limit.pdf") == 0 or die;
+$td->runtest("replace input with write error",
+             {$td->COMMAND => "trap '' XFSZ; ulimit -f 4;" .
+                  " qpdf --linearize --replace-input ./auto-limit.pdf"},
+             {$td->STRING => "qpdf: qpdf output: Pl_StdioFile::write: File too large\n",
+                  $td->EXIT_STATUS => 2},
+             $td->NORMALIZE_NEWLINES);
+$td->runtest("input file untouched",
+             {$td->FILE => "auto-limit.pdf"},
+             {$td->FILE => "lin2.pdf"});
+$td->runtest("temporary file removed",
+             {$td->COMMAND => "ls auto-limit.pdf*"},
+             {$td->STRING => "auto-limit.pdf\n", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
+cleanup();
+$td->report($n_tests);

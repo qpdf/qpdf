@@ -35,22 +35,19 @@ Pl_StdioFile::~Pl_StdioFile() = default;
 void
 Pl_StdioFile::write(unsigned char const* buf, size_t len)
 {
-    size_t so_far = 0;
-    while (len > 0) {
-        so_far = fwrite(buf, 1, len, m->file);
-        if (so_far == 0) {
-            QUtil::throw_system_error(this->identifier + ": Pl_StdioFile::write");
-        } else {
-            buf += so_far;
-            len -= so_far;
-        }
+    // A short count is always an error. Writing the rest again could succeed even though data that
+    // was already buffered has been lost.
+    if (fwrite(buf, 1, len, m->file) < len) {
+        QUtil::throw_system_error(identifier + ": Pl_StdioFile::write");
     }
 }
 
 void
 Pl_StdioFile::finish()
 {
-    util::assertion(
-        !(fflush(m->file) == -1 && errno == EBADF),
-        identifier + ": Pl_StdioFile::finish: stream already closed");
+    if (fflush(m->file) != 0) {
+        util::assertion(
+            errno != EBADF, identifier + ": Pl_StdioFile::finish: stream already closed");
+        QUtil::throw_system_error(identifier + ": Pl_StdioFile::finish");
+    }
 }

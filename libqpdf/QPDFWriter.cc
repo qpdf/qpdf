@@ -2466,10 +2466,11 @@ impl::Writer::write()
     }
 
     pipeline->finish();
-    if (close_file) {
-        fclose(file);
-    }
+    auto* f = file;
     file = nullptr;
+    if (close_file) {
+        util::no_ci_rt_error_if(fclose(f) != 0, "error closing output file "s + filename);
+    }
     if (buffer_pipeline) {
         output_buffer = buffer_pipeline->getBuffer();
         buffer_pipeline = nullptr;
@@ -3267,5 +3268,7 @@ impl::Writer::writeStandard()
             "qpdf",
             "QPDFWriter standard deterministic ID",
             object_stream_to_objects.empty() ? 0 : 1);
+        // Pop explicitly because finish() may throw, which it must not do from pp_md5's destructor.
+        pp_md5.pop();
     }
 }
