@@ -17,6 +17,11 @@ more detail.
 .. x.y.z: not yet released
 
 12.4.5: not yet released
+  - Bug fixes
+
+    - Fix a data race in the count that ``qpdf::global::limit_errors`` returns. If several threads
+      were reading files that exceeded a limit, some errors might not have been counted.
+
   - Other Changes
 
     - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the
