@@ -270,7 +270,7 @@ enum qpdf_result_e {
  *          functions.
  *
  *          The enum values are grouped into sections based on their functionality, such as global
- *          options or global limits. For the meaning of individual parameters see `qpdf/global.cc`
+ *          options or global limits. For the meaning of individual parameters see `qpdf/global.hh`
  */
 enum qpdf_param_e {
     /* global state */
