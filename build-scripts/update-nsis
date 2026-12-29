@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Update install-nsis.ps1 to the latest NSIS. In GitHub Actions, also create a pull request.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+pinned=$(sed -nE "s/^\\\$version = '(.*)'.*/\1/p" install-nsis.ps1)
+latest=$(curl -fsSL --retry 5 --retry-all-errors 'https://sourceforge.net/projects/nsis/rss?path=/NSIS%203' |
+    grep -oE 'nsis-[0-9.]+-strlen_8192\.zip' | sed -E 's/nsis-(.*)-strlen.*/\1/' | sort -Vu | tail -1)
+echo "pinned: $pinned, latest: $latest"
+if [ "$(printf '%s\n' "$pinned" "$latest" | sort -V | tail -1)" = "$pinned" ]; then
+    exit 0
+fi
+
+branch=update-nsis
+title="Update NSIS to $latest"
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    # A closed pull request for this version means that we decided to skip it.
+    skip=$(gh pr list --head $branch --state all --json state,title \
+              --jq "any(.[]; .state == \"OPEN\" or .title == \"$title\")")
+    if [ "$skip" = true ]; then
+        echo "not creating a pull request because there is already one"
+        exit 0
+    fi
+fi
+
+files="https://downloads.sourceforge.net/project/nsis/NSIS%203/$latest"
+sha256=$(curl -fsSL --retry 5 --retry-all-errors "$files/nsis-$latest-strlen_8192.zip" |
+    sha256sum | cut -d' ' -f1 | tr a-f A-F)
+sed -i -E -e "s/^(\\\$version = )'.*'/\1'$latest'/" -e "s/^(\\\$sha256 = )'.*'/\1'$sha256'/" install-nsis.ps1
+git diff install-nsis.ps1
+
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+    git -c user.name='github-actions[bot]' \
+        -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+        commit -m "$title" install-nsis.ps1
+    git push --force origin "HEAD:refs/heads/$branch"
+    gh pr create --base "$GITHUB_REF_NAME" --head $branch --title "$title" --body \
+"NSIS $latest is [available](https://sourceforge.net/projects/nsis/files/NSIS%203/$latest/).
+
+If the Windows builds can't install it, Chocolatey may not have this version yet. Run them again later."
+fi

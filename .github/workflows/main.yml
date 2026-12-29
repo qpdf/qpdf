@@ -89,6 +89,22 @@ jobs:
         with:
           name: distribution-windows-${{ matrix.arch }}-${{ matrix.tool }}
           path: distribution
+  NSISUpdate:
+    # Create a pull request when there is a newer NSIS than the one in
+    # build-scripts/install-nsis.ps1. This job fails if the repository's
+    # Actions settings don't have "Allow GitHub Actions to create and
+    # approve pull requests" turned on.
+    if: github.event_name == 'schedule' && github.repository == 'qpdf/qpdf'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: 'Update NSIS'
+        run: build-scripts/update-nsis
+        env:
+          GH_TOKEN: ${{ github.token }}
   macOS:
     runs-on: macos-latest
     needs: Prebuild
