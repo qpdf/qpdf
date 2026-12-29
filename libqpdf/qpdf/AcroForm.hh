@@ -144,6 +144,21 @@ namespace qpdf::impl
         // QPDF::removeSecurityRestrictions.
         void disableDigitalSignatures();
 
+        struct AnnotationCopies
+        {
+            std::map<QPDFObjGen, QPDFObjectHandle> objects;
+            QPDFObjGen::set added_fields;
+        };
+
+        // While copying pages from one source, preserve the field tree shared by distinct widgets.
+        // Each repeated occurrence of a widget needs its own annotation and field tree.
+        struct PageCopies
+        {
+            AnnotationCopies& forPage(Array annots);
+            std::map<QPDFObjGen, size_t> next_copy;
+            std::vector<AnnotationCopies> copies;
+        };
+
         // Note: this method works on all annotations, not just ones with associated fields. For
         // each annotation in old_annots, apply the given transformation matrix to create a new
         // annotation. New annotations are appended to new_annots. If the annotation is associated
@@ -167,7 +182,8 @@ namespace qpdf::impl
             QPDFMatrix const& cm,
             QPDF* from_qpdf,
             AcroForm* from_afdh,
-            QPDFObjectHandle* new_page);
+            QPDFObjectHandle* new_page,
+            AnnotationCopies* copies = nullptr);
 
         // Copy form fields and annotations from one page to another, allowing the from page to be
         // in a different QPDF or in the same QPDF. This would typically be called after calling
@@ -182,7 +198,8 @@ namespace qpdf::impl
             QPDFObjectHandle to_page,
             QPDFObjectHandle from_page,
             AcroForm& from_afdh,
-            std::set<QPDFObjGen>* new_fields = nullptr);
+            std::set<QPDFObjGen>* new_fields = nullptr,
+            PageCopies* copies = nullptr);
 
       private:
         struct FieldData
