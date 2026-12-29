@@ -25,6 +25,12 @@ more detail.
     - Remove the key ``Bits`` from the output of :qpdf:ref:`--job-json-help`. It was never possible
       to use it.
 
+    - Fix two array operations that handled only one of the two ways qpdf stores an array
+      internally. ``QPDFObjectHandle::unsafeShallowCopy`` returned an empty array for an array held
+      as a plain list of items, and ``QPDFObjectHandle::setArrayFromVector`` had no effect on an
+      array held sparsely, which is how qpdf holds an array read from a file with more than 100
+      null items.
+
   - Other Changes
 
     - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the

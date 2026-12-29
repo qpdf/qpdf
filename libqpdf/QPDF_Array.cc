@@ -277,6 +277,7 @@ void
 Array::setFromVector(std::vector<QPDFObjectHandle> const& v)
 {
     auto a = array();
+    a->sp = nullptr;
     a->elements.resize(0);
     a->elements.reserve(v.size());
     for (auto const& item: v) {

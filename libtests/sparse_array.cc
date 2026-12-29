@@ -110,6 +110,18 @@ main()
     assert(c.unparse() == "[ null null null null null 3 0 R null [ 0 1 42 3 ] null null ]");
     assert(d.unparse() == "[ null null null null null 3 0 R null [ 0 1 2 3 ] null null ]");
 
+    // QPDF_Array's copy constructor, which backs unsafeShallowCopy, has to carry over whichever
+    // of the two representations the array uses.
+    auto dense = "[ 1 (two) /Three ]"_qpdf;
+    assert(dense.unsafeShallowCopy().unparse() == "[ 1 (two) /Three ]");
+    assert(dense.shallowCopy().unparse() == "[ 1 (two) /Three ]");
+
+    // Replacing the items of a sparse array has to leave it holding only the new items.
+    auto sparse = QPDFObjectHandle(
+        QPDFObject::create<QPDF_Array>(std::vector<QPDFObjectHandle>{"null"_qpdf}, true));
+    sparse.setArrayFromVector({"1"_qpdf, "2"_qpdf});
+    assert(sparse.unparse() == "[ 1 2 ]");
+
     try {
         b.set(3, {});
         std::cout << "inserted uninitialized object\n";
