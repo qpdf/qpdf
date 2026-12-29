@@ -1,6 +1,6 @@
 # Install NSIS with its large strings build, which must match the NSIS version exactly. The standard
 # build can't read a PATH longer than its string limit, so installers it creates can't add qpdf to
-# such a PATH. To update NSIS, change both values below. See #1134.
+# such a PATH. To update NSIS, run build-scripts/update-nsis. See #1134.
 $version = '3.13'
 $sha256 = '8096BC89CB01B9E726CC09FEFEF86E977CE934005200468B649E39A1CE6C969F'
 
