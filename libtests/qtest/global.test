@@ -11,7 +11,7 @@ require TestDriver;
 
 my $td = new TestDriver('global');
 
-my $n_tests = 4;
+my $n_tests = 5;
 
 $td->runtest("global limits",
              {$td->COMMAND => "global 0 -"},
@@ -31,6 +31,11 @@ $td->runtest("C-API global setters",
 $td->runtest("global fuzz mode",
              {$td->COMMAND => "global 3 -"},
              {$td->STRING => "test 3 done\n", $td->EXIT_STATUS => 0},
+             $td->NORMALIZE_NEWLINES);
+
+$td->runtest("RunLength memory limit",
+             {$td->COMMAND => "global 4 -"},
+             {$td->STRING => "test 4 done\n", $td->EXIT_STATUS => 0},
              $td->NORMALIZE_NEWLINES);
 
 $td->report($n_tests);
