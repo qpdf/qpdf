@@ -107,6 +107,9 @@ Pl_RunLength::decode(unsigned char const* data, size_t len)
             {
                 // EOD; stay in this state
             }
+            util::no_ci_rt_error_if(
+                memory_limit && m->state != st_top && m->length + m->out.size() > memory_limit,
+                "Pl_RunLength memory limit exceeded");
             break;
 
         case st_copying:

@@ -9,6 +9,7 @@
 #include <qpdf/Pl_Flate.hh>
 #include <qpdf/Pl_PNGFilter.hh>
 #include <qpdf/Pl_RunLength.hh>
+#include <qpdf/Pl_String.hh>
 #include <qpdf/Pl_TIFFPredictor.hh>
 #include <qpdf/QIntC.hh>
 #include <qpdf/QPDFJob.hh>
@@ -307,6 +308,45 @@ test_3(QPDF&, char const*)
     assert(fuzz_mode());
 }
 
+// Test that the RunLength limit applies to the output while a single write is being decoded
+static void
+test_4(QPDF&, char const*)
+{
+    auto decode = [](std::string const& data) {
+        std::string result;
+        Pl_String out("out", nullptr, result);
+        Pl_RunLength rl("runlength", &out, Pl_RunLength::a_decode);
+        bool written = false;
+        try {
+            rl.writeString(data);
+            written = true;
+            rl.finish();
+        } catch (std::runtime_error& e) {
+            assert(std::string(e.what()) == "Pl_RunLength memory limit exceeded");
+            // The error has to come from write. By the time finish is called, all of the output is
+            // in memory.
+            assert(!written);
+            return std::string("limit exceeded");
+        }
+        return result;
+    };
+
+    std::string const run = "\x81"
+                            "a";
+    std::string const literal = "\x01"
+                                "bc";
+    auto const decoded_run = std::string(128, 'a');
+
+    run_length_max_memory(258);
+    assert(decode(run + run + literal) == decoded_run + decoded_run + "bc");
+    run_length_max_memory(257);
+    assert(decode(run + run + literal) == "limit exceeded");
+    run_length_max_memory(255);
+    assert(decode(run + run) == "limit exceeded");
+    run_length_max_memory(0);
+    assert(decode(run + run + literal) == decoded_run + decoded_run + "bc");
+}
+
 void
 runtest(int n, char const* filename1, char const* arg2)
 {
@@ -314,7 +354,7 @@ runtest(int n, char const* filename1, char const* arg2)
     // the test suite to see how the test is invoked to find the file
     // that the test is supposed to operate on.
 
-    std::set<int> ignore_filename = {0, 1, 2, 3};
+    std::set<int> ignore_filename = {0, 1, 2, 3, 4};
 
     QPDF pdf;
     std::shared_ptr<char> file_buf;
@@ -328,7 +368,7 @@ runtest(int n, char const* filename1, char const* arg2)
     }
 
     std::map<int, void (*)(QPDF&, char const*)> test_functions = {
-        {0, test_0}, {1, test_1}, {2, test_2}, {3, test_3}};
+        {0, test_0}, {1, test_1}, {2, test_2}, {3, test_3}, {4, test_4}};
 
     auto fn = test_functions.find(n);
     if (fn == test_functions.end()) {

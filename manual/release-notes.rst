@@ -22,6 +22,10 @@ more detail.
     - Fix a data race in the count that ``qpdf::global::limit_errors`` returns. If several threads
       were reading files that exceeded a limit, some errors might not have been counted.
 
+    - Apply the limit set by ``qpdf::global::limits::run_length_max_memory`` while decoding.
+      Previously, a stream with more than one ``/RunLengthDecode`` filter could use up to 64 times as
+      much memory before qpdf noticed that the limit was exceeded.
+
     - Remove the key ``Bits`` from the output of :qpdf:ref:`--job-json-help`. It was never possible
       to use it.
 
