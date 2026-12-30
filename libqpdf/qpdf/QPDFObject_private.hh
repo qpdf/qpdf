@@ -51,7 +51,8 @@ class QPDF_Array final
   public:
     QPDF_Array() = default;
     QPDF_Array(QPDF_Array const& other) :
-        sp(other.sp ? std::make_unique<Sparse>(*other.sp) : nullptr)
+        sp(other.sp ? std::make_unique<Sparse>(*other.sp) : nullptr),
+        elements(other.elements)
     {
     }
 
