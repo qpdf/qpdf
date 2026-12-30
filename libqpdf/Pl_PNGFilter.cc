@@ -6,12 +6,36 @@
 
 #include <climits>
 #include <cstring>
+#include <span>
 
 using namespace qpdf;
 
 namespace
 {
     unsigned long long const& memory_limit = global::Limits::png_max_memory();
+
+    // Conversions from raw (pointer, length) pairs to bound-carrying spans are
+    // concentrated here. The size guarantees relied on at these call sites are
+    // established by the Pipeline::write API contract (len bytes readable at data)
+    // and by the Pl_PNGFilter constructor (row buffers are allocated and cleared
+    // as bytes_per_row + 1 bytes).
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage begin
+#endif
+    std::span<unsigned char>
+    byte_span(unsigned char* p, size_t n)
+    {
+        return {p, n};
+    }
+
+    std::span<const unsigned char>
+    byte_span(unsigned char const* p, size_t n)
+    {
+        return {p, n};
+    }
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage end
+#endif
 } // namespace
 
 static int
@@ -71,11 +95,13 @@ Pl_PNGFilter::setMemoryLimit(unsigned long long limit)
 void
 Pl_PNGFilter::write(unsigned char const* data, size_t len)
 {
+    std::span<const unsigned char> src = byte_span(data, len);
     size_t left = incoming - pos;
     size_t offset = 0;
     while (len >= left) {
         // finish off current row
-        memcpy(cur_row + pos, data + offset, left);
+        auto dst = byte_span(cur_row, incoming).subspan(pos);
+        memcpy(dst.data(), src.subspan(offset).data(), left);
         offset += left;
         len -= left;
 
@@ -90,7 +116,8 @@ Pl_PNGFilter::write(unsigned char const* data, size_t len)
         pos = 0;
     }
     if (len) {
-        memcpy(cur_row + pos, data + offset, len);
+        auto dst = byte_span(cur_row, incoming).subspan(pos);
+        memcpy(dst.data(), src.subspan(offset).data(), len);
     }
     pos += len;
 }
@@ -131,13 +158,14 @@ Pl_PNGFilter::decodeRow()
         }
     }
 
-    next()->write(cur_row + 1, bytes_per_row);
+    auto row = byte_span(cur_row, bytes_per_row + 1).subspan(1);
+    next()->write(row.data(), row.size());
 }
 
 void
 Pl_PNGFilter::decodeSub()
 {
-    unsigned char* buffer = cur_row + 1;
+    auto buffer = byte_span(cur_row, bytes_per_row + 1).subspan(1);
     unsigned int bpp = bytes_per_pixel;
 
     for (unsigned int i = 0; i < bytes_per_row; ++i) {
@@ -154,8 +182,8 @@ Pl_PNGFilter::decodeSub()
 void
 Pl_PNGFilter::decodeUp()
 {
-    unsigned char* buffer = cur_row + 1;
-    unsigned char* above_buffer = prev_row + 1;
+    auto buffer = byte_span(cur_row, bytes_per_row + 1).subspan(1);
+    auto above_buffer = byte_span(prev_row, bytes_per_row + 1).subspan(1);
 
     for (unsigned int i = 0; i < bytes_per_row; ++i) {
         unsigned char up = above_buffer[i];
@@ -166,8 +194,8 @@ Pl_PNGFilter::decodeUp()
 void
 Pl_PNGFilter::decodeAverage()
 {
-    unsigned char* buffer = cur_row + 1;
-    unsigned char* above_buffer = prev_row + 1;
+    auto buffer = byte_span(cur_row, bytes_per_row + 1).subspan(1);
+    auto above_buffer = byte_span(prev_row, bytes_per_row + 1).subspan(1);
     auto bpp = bytes_per_pixel;
 
     for (unsigned int i = 0; i < bytes_per_row; ++i) {
@@ -186,8 +214,8 @@ Pl_PNGFilter::decodeAverage()
 void
 Pl_PNGFilter::decodePaeth()
 {
-    unsigned char* buffer = cur_row + 1;
-    unsigned char* above_buffer = prev_row + 1;
+    auto buffer = byte_span(cur_row, bytes_per_row + 1).subspan(1);
+    auto above_buffer = byte_span(prev_row, bytes_per_row + 1).subspan(1);
     auto bpp = bytes_per_pixel;
 
     for (unsigned int i = 0; i < bytes_per_row; ++i) {
@@ -228,8 +256,10 @@ Pl_PNGFilter::encodeRow()
     unsigned char ch = 2;
     next()->write(&ch, 1);
     if (prev_row) {
+        auto cur = byte_span(cur_row, bytes_per_row);
+        auto prev = byte_span(prev_row, bytes_per_row);
         for (unsigned int i = 0; i < bytes_per_row; ++i) {
-            ch = static_cast<unsigned char>(cur_row[i] - prev_row[i]);
+            ch = static_cast<unsigned char>(cur[i] - prev[i]);
             next()->write(&ch, 1);
         }
     } else {
