@@ -25,6 +25,10 @@ more detail.
     - Remove the key ``Bits`` from the output of :qpdf:ref:`--job-json-help`. It was never possible
       to use it.
 
+    - Use the correct UTC offset for the current time during daylight saving time on platforms other
+      than Windows. CMake stored the result of its check for ``tm_gmtoff`` under a name that nothing
+      read, so qpdf always used the standard time offset. This bug was introduced in 11.0.0.
+
   - Other Changes
 
     - The file ``CONTRIBUTING.md`` in the source repository has been completely rewritten, and the
