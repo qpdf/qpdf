@@ -417,7 +417,7 @@ int main(int argc, char* argv[]) {
     tm.tm_gmtoff = 1;
     return 0;
 }"
-    HAVE_EXTERN_TM_GMTOFF)
+    HAVE_TM_GMTOFF)
 
 check_c_source_compiles(
 "#include <stdio.h>
