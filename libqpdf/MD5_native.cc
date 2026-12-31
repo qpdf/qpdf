@@ -39,6 +39,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <span>
 
 int const S11 = 7;
 int const S12 = 12;
@@ -95,6 +96,30 @@ static unsigned char PADDING[64] = {
  (a) += (b); \
   }
 
+namespace
+{
+    // Conversions from raw (pointer, length) pairs to bound-carrying spans
+    // are concentrated here. The size guarantees relied on at these call
+    // sites are established by the MD5_native API contract: update() is
+    // called with inputLen readable bytes at input, and encode() and
+    // decode() are called with len bytes (len/4 words) accessible at their
+    // buffer arguments, as stated in their comments. The remaining call
+    // sites wrap fixed-size member or local arrays whose extents are known
+    // at compile time.
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage begin
+#endif
+    template <typename T>
+    std::span<T>
+    span_of(T* p, size_t n)
+    {
+        return {p, n};
+    }
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage end
+#endif
+}
+
 MD5_native::MD5_native()
 {
     init();
@@ -103,12 +128,14 @@ MD5_native::MD5_native()
 // MD5 initialization. Begins an MD5 operation, writing a new context.
 void MD5_native::init()
 {
-    count[0] = count[1] = 0;
+    std::span<uint32_t, 2> const cnt(count);
+    cnt[0] = cnt[1] = 0;
     // Load magic initialization constants.
-    state[0] = 0x67452301;
-    state[1] = 0xefcdab89;
-    state[2] = 0x98badcfe;
-    state[3] = 0x10325476;
+    std::span<uint32_t, 4> const st(state);
+    st[0] = 0x67452301;
+    st[1] = 0xefcdab89;
+    st[2] = 0x98badcfe;
+    st[3] = 0x10325476;
 
     finalized = false;
     memset(digest_val, 0, sizeof(digest_val));
@@ -122,26 +149,29 @@ void MD5_native::update(unsigned char *input,
                  size_t inputLen)
 {
     unsigned int i, index, partLen;
+    std::span<unsigned char> in = span_of(input, inputLen);
+    std::span<uint32_t, 2> const cnt(count);
+    std::span<unsigned char, 64> const buf(buffer);
 
     // Compute number of bytes mod 64
-    index = static_cast<unsigned int>((count[0] >> 3) & 0x3f);
+    index = static_cast<unsigned int>((cnt[0] >> 3) & 0x3f);
 
     // Update number of bits
-    if ((count[0] += (static_cast<uint32_t>(inputLen) << 3)) <
+    if ((cnt[0] += (static_cast<uint32_t>(inputLen) << 3)) <
         (static_cast<uint32_t>(inputLen) << 3))
-        count[1]++;
-    count[1] += (static_cast<uint32_t>(inputLen) >> 29);
+        cnt[1]++;
+    cnt[1] += (static_cast<uint32_t>(inputLen) >> 29);
 
     partLen = 64 - index;
 
     // Transform as many times as possible.
 
     if (inputLen >= partLen) {
-        memcpy(&buffer[index], input, partLen);
+        memcpy(buf.subspan(index, partLen).data(), in.data(), partLen);
         transform(state, buffer);
 
         for (i = partLen; i + 63 < inputLen; i += 64)
-            transform(state, &input[i]);
+            transform(state, in.subspan(i, 64).data());
 
         index = 0;
     }
@@ -149,7 +179,9 @@ void MD5_native::update(unsigned char *input,
         i = 0;
 
     // Buffer remaining input
-    memcpy(&buffer[index], &input[i], inputLen-i);
+    memcpy(buf.subspan(index, inputLen-i).data(),
+           in.subspan(i, inputLen-i).data(),
+           inputLen-i);
 }
 
 // MD5 finalization. Ends an MD5 message-digest operation, writing the
@@ -200,7 +232,8 @@ void MD5_native::transform(uint32_t state[4], unsigned char block[64])
 __attribute__((no_sanitize("unsigned-integer-overflow")))
 #endif
 {
-    uint32_t a = state[0], b = state[1], c = state[2], d = state[3], x[16];
+    std::span<uint32_t> const st = span_of(state, 4);
+    uint32_t a = st[0], b = st[1], c = st[2], d = st[3], x[16];
 
     decode(x, block, 64);
 
@@ -276,10 +309,10 @@ __attribute__((no_sanitize("unsigned-integer-overflow")))
     II (c, d, a, b, x[ 2], S43, 0x2ad7d2bb); // 63
     II (b, c, d, a, x[ 9], S44, 0xeb86d391); // 64
 
-    state[0] += a;
-    state[1] += b;
-    state[2] += c;
-    state[3] += d;
+    st[0] += a;
+    st[1] += b;
+    st[2] += c;
+    st[3] += d;
 
     // Zeroize sensitive information.
 
@@ -291,12 +324,14 @@ __attribute__((no_sanitize("unsigned-integer-overflow")))
 void MD5_native::encode(unsigned char *output, uint32_t *input, size_t len)
 {
     unsigned int i, j;
+    std::span<unsigned char> out = span_of(output, len);
+    std::span<uint32_t> in = span_of(input, len / 4);
 
     for (i = 0, j = 0; j < len; i++, j += 4) {
-        output[j] = static_cast<unsigned char>(input[i] & 0xff);
-        output[j+1] = static_cast<unsigned char>((input[i] >> 8) & 0xff);
-        output[j+2] = static_cast<unsigned char>((input[i] >> 16) & 0xff);
-        output[j+3] = static_cast<unsigned char>((input[i] >> 24) & 0xff);
+        out[j] = static_cast<unsigned char>(in[i] & 0xff);
+        out[j+1] = static_cast<unsigned char>((in[i] >> 8) & 0xff);
+        out[j+2] = static_cast<unsigned char>((in[i] >> 16) & 0xff);
+        out[j+3] = static_cast<unsigned char>((in[i] >> 24) & 0xff);
     }
 }
 
@@ -305,11 +340,13 @@ void MD5_native::encode(unsigned char *output, uint32_t *input, size_t len)
 void MD5_native::decode(uint32_t *output, unsigned char *input, size_t len)
 {
     unsigned int i, j;
+    std::span<uint32_t> out = span_of(output, len / 4);
+    std::span<unsigned char> in = span_of(input, len);
 
     for (i = 0, j = 0; j < len; i++, j += 4)
-        output[i] =
-            static_cast<uint32_t>(input[j]) |
-            (static_cast<uint32_t>(input[j+1]) << 8) |
-            (static_cast<uint32_t>(input[j+2]) << 16) |
-            (static_cast<uint32_t>(input[j+3]) << 24);
+        out[i] =
+            static_cast<uint32_t>(in[j]) |
+            (static_cast<uint32_t>(in[j+1]) << 8) |
+            (static_cast<uint32_t>(in[j+2]) << 16) |
+            (static_cast<uint32_t>(in[j+3]) << 24);
 }
