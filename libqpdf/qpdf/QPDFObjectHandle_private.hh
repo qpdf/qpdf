@@ -744,6 +744,11 @@ namespace qpdf
 
         static String utf16(std::string const&);
 
+        // Whether val is an explicit UTF-8 string. PDF 2.0 allows UTF-8 strings when they start
+        // with the three-byte representation of U+FEFF. A string with that prefix whose remainder
+        // is not well-formed UTF-8 is an ordinary string.
+        static bool is_valid_explicit_utf8(std::string const& val);
+
         // Return the string value. If the object is not a valid string, throw a
         // std::invalid_argument exception.
         operator std::string() const&

@@ -1163,6 +1163,13 @@ String::value() const
     return s->val;
 }
 
+bool
+String::is_valid_explicit_utf8(std::string const& val)
+{
+    return util::is_explicit_utf8(val) &&
+        Name::analyzeJSONEncoding(std::string_view(val).substr(3)).first;
+}
+
 std::string
 String::utf8_value() const
 {
@@ -1173,9 +1180,7 @@ String::utf8_value() const
     if (util::is_utf16(s->val)) {
         return QUtil::utf16_to_utf8(s->val);
     }
-    if (util::is_explicit_utf8(s->val)) {
-        // PDF 2.0 allows UTF-8 strings when explicitly prefixed with the three-byte representation
-        // of U+FEFF.
+    if (is_valid_explicit_utf8(s->val)) {
         return s->val.substr(3);
     }
     return QUtil::pdf_doc_to_utf8(s->val);
