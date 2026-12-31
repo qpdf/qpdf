@@ -12,6 +12,8 @@
 #include <qpdf/QUtil.hh>
 #include <qpdf/ResourceFinder.hh>
 
+#include <algorithm>
+
 using namespace std::literals;
 
 namespace
@@ -534,16 +536,11 @@ QPDFPageObjectHelper::addContentTokenFilter(
     }
 }
 
-bool
-QPDFPageObjectHelper::removeUnreferencedResourcesHelper(
-    QPDFPageObjectHelper ph, std::set<std::string>& unresolved)
+// Collect the resource names used by the content of a page or form XObject in rf. Return false,
+// after issuing a warning, if the content can't be parsed.
+static bool
+find_resource_names(QPDFPageObjectHelper& ph, ResourceFinder& rf)
 {
-    const bool is_page = !ph.oh().isFormXObject();
-    if (!is_page) {
-        QTC::TC("qpdf", "QPDFPageObjectHelper filter form xobject");
-    }
-
-    ResourceFinder rf;
     try {
         auto q = ph.qpdf();
         size_t before_nw = (q ? q->numWarnings() : 0);
@@ -561,6 +558,20 @@ QPDFPageObjectHelper::removeUnreferencedResourcesHelper(
             "Unable to parse content stream: "s + e.what() +
             "; not attempting to remove unreferenced objects from this object");
         return false;
+    }
+    return true;
+}
+
+// Remove the fonts and XObjects that the content of a page or form XObject doesn't use, given the
+// names that find_resource_names collected in rf. Return false if the resources were left as they
+// were because of unresolved names.
+static bool
+remove_unreferenced_resources(
+    QPDFPageObjectHelper& ph, ResourceFinder const& rf, std::set<std::string>& unresolved)
+{
+    const bool is_page = !ph.getObjectHandle().isFormXObject();
+    if (!is_page) {
+        QTC::TC("qpdf", "QPDFPageObjectHelper filter form xobject");
     }
 
     // We will walk through /Font and /XObject dictionaries, removing any resources that are not
@@ -632,21 +643,83 @@ QPDFPageObjectHelper::removeUnreferencedResourcesHelper(
     return true;
 }
 
+bool
+QPDFPageObjectHelper::removeUnreferencedResourcesHelper(
+    QPDFPageObjectHelper ph, std::set<std::string>& unresolved)
+{
+    ResourceFinder rf;
+    return find_resource_names(ph, rf) && remove_unreferenced_resources(ph, rf, unresolved);
+}
+
 void
 QPDFPageObjectHelper::removeUnreferencedResources()
 {
+    const bool is_page = !oh().isFormXObject();
     // Accumulate a list of unresolved names across all nested form XObjects.
     std::set<std::string> unresolved;
     bool any_failures = false;
-    forEachFormXObject(
-        true,
-        [&any_failures, &unresolved](QPDFObjectHandle& obj, QPDFObjectHandle&, std::string const&) {
-            if (!removeUnreferencedResourcesHelper(QPDFPageObjectHelper(obj), unresolved)) {
+
+    // Filter a form XObject's resources, and then those of the form XObjects that remain in them.
+    QPDFObjGen::set seen;
+    seen.add(oh());
+    std::list<QPDFObjectHandle> queue;
+    auto filter_form = [&](QPDFObjectHandle xobject) {
+        if (xobject.isFormXObject()) {
+            if (!removeUnreferencedResourcesHelper(QPDFPageObjectHelper(xobject), unresolved)) {
                 any_failures = true;
             }
-        });
-    if (oh().isFormXObject() || (!any_failures)) {
-        removeUnreferencedResourcesHelper(*this, unresolved);
+            queue.emplace_back(xobject);
+        }
+    };
+    auto filter_nested_forms = [&]() {
+        for (; !queue.empty(); queue.pop_front()) {
+            QPDFPageObjectHelper ph(queue.front());
+            if (seen.add(ph)) {
+                auto xobj_dict = ph.getAttribute("/Resources", false).getKeyIfDict("/XObject");
+                for (auto const& [key, value]: xobj_dict.as_dictionary()) {
+                    filter_form(value);
+                }
+            }
+        }
+    };
+
+    // Of the form XObjects in our /XObject dictionary, only the ones whose names our content uses
+    // are kept, so follow only those. When many pages share a resources dictionary that names a
+    // form XObject for each page, following all of them for every page makes the work grow with
+    // the square of the number of pages.
+    auto xobjects = getAttribute("/Resources", false).getKeyIfDict("/XObject");
+    std::set<std::string> followed;
+    auto follow = [&](std::set<std::string> const& names) {
+        for (auto const& name: names) {
+            if (followed.insert(name).second) {
+                filter_form(xobjects[name]);
+            }
+        }
+        filter_nested_forms();
+    };
+
+    ResourceFinder rf;
+    bool filtered = false;
+    if (find_resource_names(*this, rf)) {
+        follow(rf.getNames());
+        // A page also keeps the names that nested form XObjects use without defining them.
+        while (is_page &&
+               !std::includes(
+                   followed.begin(), followed.end(), unresolved.begin(), unresolved.end())) {
+            follow(std::set<std::string>(unresolved));
+        }
+        if (!is_page || !any_failures) {
+            filtered = remove_unreferenced_resources(*this, rf, unresolved);
+        }
+    }
+    if (!filtered) {
+        // Our resources were left as they were, so all of their form XObjects remain.
+        for (auto const& [key, value]: xobjects.as_dictionary()) {
+            if (!followed.contains(key)) {
+                filter_form(value);
+            }
+        }
+        filter_nested_forms();
     }
 }
 
