@@ -1447,6 +1447,9 @@ QUtil::parse_numrange(char const* range, int max)
             }
             range_end = p;
         }
+        if (range_end == range) {
+            throw std::runtime_error("invalid range syntax");
+        }
 
         // Divide the range into groups
         p = range;
