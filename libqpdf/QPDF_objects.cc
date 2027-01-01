@@ -19,6 +19,7 @@
 #include <cstring>
 #include <limits>
 #include <map>
+#include <span>
 #include <vector>
 
 using namespace qpdf;
@@ -33,6 +34,34 @@ namespace
     // small depth in a valid file. This limit is a backstop against unbounded recursion through
     // paths not otherwise rejected.
     constexpr size_t max_resolve_depth = 100;
+
+    // All remaining raw (pointer, length) to span conversions in this file are concentrated in
+    // these audited helpers, isolated by clang's opt-out pragma. The pragma region contains only
+    // the span construction and the single offset noted below, never a buffer access; it is
+    // guarded by __clang__ so GCC and MSVC builds see none of it.
+    //
+    // offset_ptr exists for exactly one site (Objects::resolveObjectsInStream): the object stream
+    // offset is not provably non-negative for a damaged /First entry, and the original code forms
+    // the same (possibly out-of-bounds) pointer there; offset_ptr preserves that behavior
+    // bit-for-bit instead of turning it into an exception.
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage begin
+#endif
+    template <typename T>
+    std::span<T>
+    span_of(T* p, size_t n)
+    {
+        return {p, n};
+    }
+    template <typename T>
+    T*
+    offset_ptr(T* p, qpdf_offset_t n)
+    {
+        return p + n;
+    }
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage end
+#endif
 } // namespace
 
 QPDFXRefEntry::QPDFXRefEntry() = default;
@@ -171,19 +200,26 @@ class Objects::PatternFinder final: public InputSource::Finder
 bool
 Objects::validatePDFVersion(char const*& p, std::string& version)
 {
-    if (!util::is_digit(*p)) {
+    // p points into a null-terminated buffer. The view includes the terminator, so every walk
+    // below stops at the '\0' before leaving the buffer: is_digit returns false on '\0'.
+    std::span v = span_of(p, strlen(p) + 1);
+    size_t i = 0;
+    if (!util::is_digit(v[i])) {
         return false;
     }
-    while (util::is_digit(*p)) {
-        version.append(1, *p++);
+    while (util::is_digit(v[i])) {
+        version.append(1, v[i++]);
     }
-    if (!(*p == '.' && util::is_digit(*(p + 1)))) {
+    // v[i] is '.', so i + 1 is a valid index: the terminator sits at strlen, not before it.
+    if (!(v[i] == '.' && util::is_digit(v[i + 1]))) {
+        p = v.subspan(i).data();
         return false;
     }
-    version.append(1, *p++);
-    while (util::is_digit(*p)) {
-        version.append(1, *p++);
+    version.append(1, v[i++]);
+    while (util::is_digit(v[i])) {
+        version.append(1, v[i++]);
     }
+    p = v.subspan(i).data();
     return true;
 }
 
@@ -194,7 +230,9 @@ Objects::findHeader()
     std::string line = m->file->readLine(1024);
     char const* p = line.data();
     util::assertion(strncmp(p, "%PDF-", 5) == 0, "findHeader is not looking at %PDF-");
-    p += 5;
+    // The assertion guarantees five non-terminator characters, so skipping the prefix cannot pass
+    // the '\0' that terminates the buffer.
+    p = span_of(p, strlen(p) + 1).subspan(5).data();
     std::string version;
     // Note: The string returned by line.data() is always null-terminated. The code below never
     // overruns the buffer because a null character always short-circuits further advancement.
@@ -577,7 +615,8 @@ Objects::read_xref(qpdf_offset_t xref_offset, bool in_stream_recovery)
                                         : 9999));
             int skip = 4;
             // buf is null-terminated, and util::is_space('\0') is false, so this won't overrun.
-            while (util::is_space(buf[skip])) {
+            std::span v{buf};
+            while (util::is_space(v[toS(skip)])) {
                 ++skip;
             }
             xref_offset = read_xrefTable(xref_offset + skip);
@@ -635,45 +674,46 @@ bool
 Objects::parse_xrefFirst(std::string const& line, int& obj, int& num, int& bytes)
 {
     // is_space and is_digit both return false on '\0', so this will not overrun the null-terminated
+    // buffer. The view includes the terminator, so every walk below stops at the '\0' inside the
     // buffer.
-    char const* p = line.c_str();
-    char const* start = line.c_str();
+    std::span v = span_of(line.c_str(), line.size() + 1);
+    size_t i = 0;
 
     // Skip zero or more spaces
-    while (util::is_space(*p)) {
-        ++p;
+    while (util::is_space(v[i])) {
+        ++i;
     }
     // Require digit
-    if (!util::is_digit(*p)) {
+    if (!util::is_digit(v[i])) {
         return false;
     }
     // Gather digits
     std::string obj_str;
-    while (util::is_digit(*p)) {
-        obj_str.append(1, *p++);
+    while (util::is_digit(v[i])) {
+        obj_str.append(1, v[i++]);
     }
     // Require space
-    if (!util::is_space(*p)) {
+    if (!util::is_space(v[i])) {
         return false;
     }
     // Skip spaces
-    while (util::is_space(*p)) {
-        ++p;
+    while (util::is_space(v[i])) {
+        ++i;
     }
     // Require digit
-    if (!util::is_digit(*p)) {
+    if (!util::is_digit(v[i])) {
         return false;
     }
     // Gather digits
     std::string num_str;
-    while (util::is_digit(*p)) {
-        num_str.append(1, *p++);
+    while (util::is_digit(v[i])) {
+        num_str.append(1, v[i++]);
     }
     // Skip any space including line terminators
-    while (util::is_space(*p)) {
-        ++p;
+    while (util::is_space(v[i])) {
+        ++i;
     }
-    bytes = toI(p - start);
+    bytes = toI(i);
     obj = QUtil::string_to_int(obj_str.c_str());
     num = QUtil::string_to_int(num_str.c_str());
     return true;
@@ -687,57 +727,60 @@ Objects::read_bad_xrefEntry(qpdf_offset_t& f1, int& f2, char& type)
     auto line = m->file->readLine(30);
 
     // is_space and is_digit both return false on '\0', so this will not overrun the null-terminated
+    // buffer. The view includes the terminator, so every walk below stops at the '\0' inside the
     // buffer.
-    char const* p = line.data();
+    std::span v = span_of(line.data(), line.size() + 1);
+    size_t i = 0;
 
     // Skip zero or more spaces. There aren't supposed to be any.
     bool invalid = false;
-    while (util::is_space(*p)) {
-        ++p;
+    while (util::is_space(v[i])) {
+        ++i;
         invalid = true;
     }
     // Require digit
-    if (!util::is_digit(*p)) {
+    if (!util::is_digit(v[i])) {
         return false;
     }
     // Gather digits
     std::string f1_str;
-    while (util::is_digit(*p)) {
-        f1_str.append(1, *p++);
+    while (util::is_digit(v[i])) {
+        f1_str.append(1, v[i++]);
     }
     // Require space
-    if (!util::is_space(*p)) {
+    if (!util::is_space(v[i])) {
         return false;
     }
-    if (util::is_space(*(p + 1))) {
+    // v[i] is a space, so i + 1 is a valid index: the terminator sits at strlen, not before it.
+    if (util::is_space(v[i + 1])) {
         invalid = true;
     }
     // Skip spaces
-    while (util::is_space(*p)) {
-        ++p;
+    while (util::is_space(v[i])) {
+        ++i;
     }
     // Require digit
-    if (!util::is_digit(*p)) {
+    if (!util::is_digit(v[i])) {
         return false;
     }
     // Gather digits
     std::string f2_str;
-    while (util::is_digit(*p)) {
-        f2_str.append(1, *p++);
+    while (util::is_digit(v[i])) {
+        f2_str.append(1, v[i++]);
     }
     // Require space
-    if (!util::is_space(*p)) {
+    if (!util::is_space(v[i])) {
         return false;
     }
-    if (util::is_space(*(p + 1))) {
+    if (util::is_space(v[i + 1])) {
         invalid = true;
     }
     // Skip spaces
-    while (util::is_space(*p)) {
-        ++p;
+    while (util::is_space(v[i])) {
+        ++i;
     }
-    if ((*p == 'f') || (*p == 'n')) {
-        type = *p;
+    if ((v[i] == 'f') || (v[i] == 'n')) {
+        type = v[i];
     } else {
         return false;
     }
@@ -766,7 +809,8 @@ Objects::read_xrefEntry(qpdf_offset_t& f1, int& f2, char& type)
         return false;
     }
     line[20] = '\0';
-    char const* p = line.data();
+    std::span v{line};
+    size_t i = 0;
 
     int f1_len = 0;
     int f2_len = 0;
@@ -775,36 +819,40 @@ Objects::read_xrefEntry(qpdf_offset_t& f1, int& f2, char& type)
     // buffer.
 
     // Gather f1 digits. NB No risk of overflow as 9'999'999'999 < max long long.
-    while (*p == '0') {
+    while (v[i] == '0') {
         ++f1_len;
-        ++p;
+        ++i;
     }
-    while (util::is_digit(*p) && f1_len++ < 10) {
+    while (util::is_digit(v[i]) && f1_len++ < 10) {
         f1 *= 10;
-        f1 += *p++ - '0';
+        f1 += v[i++] - '0';
     }
     // Require space
-    if (!util::is_space(*p++)) {
+    if (!util::is_space(v[i++])) {
         // Entry doesn't start with space or digit.
         // C++20: [[unlikely]]
         return false;
     }
     // Gather digits. NB No risk of overflow as 99'999 < max int.
-    while (*p == '0') {
+    while (v[i] == '0') {
         ++f2_len;
-        ++p;
+        ++i;
     }
-    while (util::is_digit(*p) && f2_len++ < 5) {
+    while (util::is_digit(v[i]) && f2_len++ < 5) {
         f2 *= 10;
-        f2 += static_cast<int>(*p++ - '0');
+        f2 += static_cast<int>(v[i++] - '0');
     }
-    if (util::is_space(*p++) && (*p == 'f' || *p == 'n')) {
+    if (util::is_space(v[i++]) && (v[i] == 'f' || v[i] == 'n')) {
         // C++20: [[likely]]
-        type = *p;
+        type = v[i];
         // No test for valid line[19].
-        if (*(++p) && *(++p) && (*p == '\n' || *p == '\r') && f1_len == 10 && f2_len == 5) {
-            // C++20: [[likely]]
-            return true;
+        ++i;
+        if (v[i] != '\0') {
+            ++i;
+            if ((v[i] == '\n' || v[i] == '\r') && f1_len == 10 && f2_len == 5) {
+                // C++20: [[likely]]
+                return true;
+            }
         }
     }
     return read_bad_xrefEntry(f1, f2, type);
@@ -1070,8 +1118,10 @@ Objects::processXRefStream(
     bool saw_first_compressed_object = false;
 
     // Actual size vs. expected size check above ensures that we will not overflow any buffers here.
-    // We know that entry_size * num_entries is less or equal to the size of the buffer.
-    auto p = bp->getBuffer();
+    // We know that entry_size * num_entries is less or equal to the size of the buffer, so the
+    // cursor below is advanced exactly over the buffer contents and never past its end.
+    std::span v = span_of(bp->getBuffer(), bp->getSize());
+    size_t pos = 0;
     for (auto [obj, sec_entries]: indx) {
         // Process a subsection.
         for (int i = 0; i < sec_entries; ++i) {
@@ -1083,7 +1133,7 @@ Objects::processXRefStream(
             for (size_t j = 0; j < 3; ++j) {
                 for (int k = 0; k < W[j]; ++k) {
                     fields[j] <<= 8;
-                    fields[j] |= *p++;
+                    fields[j] |= v[pos++];
                 }
             }
 
@@ -1916,7 +1966,7 @@ Objects::resolveObjectsInStream(int obj_stream_number)
                 QTC::TC("qpdf", "QPDF not caching replaced objstm object");
                 continue;
             }
-            is::OffsetBuffer in("", {b_start + obj_offset, obj_size}, obj_offset);
+            is::OffsetBuffer in("", {offset_ptr(b_start, obj_offset), obj_size}, obj_offset);
             if (auto oh = Parser::parse(in, obj_stream_number, obj_id, m->tokenizer, qpdf)) {
                 updateCache(og, oh.obj_sp(), end_before_space, end_after_space);
             }
