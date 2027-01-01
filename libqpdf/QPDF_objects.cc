@@ -40,7 +40,7 @@ namespace
     // the span construction and the single offset noted below, never a buffer access; it is
     // guarded by __clang__ so GCC and MSVC builds see none of it.
     //
-    // offset_ptr exists for exactly one site (Objects::getObjectFromStream): the object stream
+    // offset_ptr exists for exactly one site (Objects::resolveObjectsInStream): the object stream
     // offset is not provably non-negative for a damaged /First entry, and the original code forms
     // the same (possibly out-of-bounds) pointer there; offset_ptr preserves that behavior
     // bit-for-bit instead of turning it into an exception.
