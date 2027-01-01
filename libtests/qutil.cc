@@ -118,7 +118,9 @@ string_conversion_test()
               << QUtil::int_to_string_base(16059, 10) << '\n'
               << QUtil::int_to_string_base(16059, 8) << '\n'
               << QUtil::int_to_string_base(16059, 16) << '\n'
-              << QUtil::int_to_string_base(5000093552LL, 10) << '\n';
+              << QUtil::int_to_string_base(5000093552LL, 10) << '\n'
+              << QUtil::int_to_string(-5, 5) << '\n'
+              << QUtil::int_to_string_base(-255, 16, 6) << '\n';
 
     std::string embedded_null = "one";
     embedded_null += '\0';

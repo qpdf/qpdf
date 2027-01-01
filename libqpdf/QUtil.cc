@@ -321,6 +321,11 @@ int_to_string_base_internal(T num, int base, int length)
     std::string result;
     int str_length = QIntC::to_int(cvt.length());
     if ((length > 0) && (str_length < length)) {
+        // Like sprintf %0*d, zero padding goes after the sign.
+        if (!cvt.empty() && cvt[0] == '-') {
+            result += '-';
+            cvt.erase(0, 1);
+        }
         result.append(QIntC::to_size(length - str_length), '0');
     }
     result += cvt;
