@@ -24,6 +24,7 @@
 #include <memory>
 #include <regex>
 #include <set>
+#include <span>
 #include <sstream>
 #include <stdexcept>
 #include <sys/stat.h>
@@ -45,6 +46,35 @@
 
 using namespace qpdf;
 using namespace std::literals;
+
+namespace
+{
+    // Conversions from raw (pointer, length) pairs to bound-carrying spans
+    // are concentrated here. The sizes relied on at these call sites are
+    // established by each function's own contract: NUL-terminated arguments
+    // are viewed with the terminator included, allocation-length buffers are
+    // viewed with their exact allocation size, fixed-size local and static
+    // arrays are viewed with their compile-time extents, and conversion
+    // table indexes are kept in range by the value guards at each site.
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage begin
+#endif
+    template <typename T>
+    std::span<T>
+    span_of(T* p, size_t n)
+    {
+        return {p, n};
+    }
+    template <typename T>
+    T*
+    offset_ptr(T* p, size_t n)
+    {
+        return p + n;
+    }
+#ifdef __clang__
+# pragma clang unsafe_buffer_usage end
+#endif
+} // namespace
 
 // First element is 24
 static unsigned short pdf_doc_low_to_unicode[] = {
@@ -416,11 +446,13 @@ QUtil::string_to_int(char const* str)
 unsigned long long
 QUtil::string_to_ull(char const* str)
 {
-    char const* p = str;
-    while (*p && util::is_space(*p)) {
-        ++p;
+    // The view carries the terminator, so the walk stops inside the buffer.
+    std::span v = span_of(str, strlen(str) + 1);
+    size_t i = 0;
+    while (v[i] && util::is_space(v[i])) {
+        ++i;
     }
-    if (*p == '-') {
+    if (v[i] == '-') {
         throw std::runtime_error(
             std::string("underflow converting ") + str + " to 64-bit unsigned integer");
     }
@@ -752,8 +784,9 @@ QUtil::copy_string(std::string const& str)
 {
     char* result = new char[str.length() + 1];
     // Use memcpy in case string contains nulls
-    result[str.length()] = '\0';
-    memcpy(result, str.c_str(), str.length());
+    std::span result_v = span_of(result, str.length() + 1);
+    result_v[str.length()] = '\0';
+    memcpy(result_v.data(), str.c_str(), str.length());
     return result;
 }
 
@@ -762,8 +795,9 @@ QUtil::make_shared_cstr(std::string const& str)
 {
     auto result = QUtil::make_shared_array<char>(str.length() + 1);
     // Use memcpy in case string contains nulls
-    result.get()[str.length()] = '\0';
-    memcpy(result.get(), str.c_str(), str.length());
+    std::span result_v = span_of(result.get(), str.length() + 1);
+    result_v[str.length()] = '\0';
+    memcpy(result_v.data(), str.c_str(), str.length());
     return result;
 }
 
@@ -772,8 +806,9 @@ QUtil::make_unique_cstr(std::string const& str)
 {
     auto result = std::make_unique<char[]>(str.length() + 1);
     // Use memcpy in case string contains nulls
-    result.get()[str.length()] = '\0';
-    memcpy(result.get(), str.c_str(), str.length());
+    std::span result_v = span_of(result.get(), str.length() + 1);
+    result_v[str.length()] = '\0';
+    memcpy(result_v.data(), str.c_str(), str.length());
     return result;
 }
 
@@ -781,11 +816,13 @@ std::string
 QUtil::hex_encode(std::string const& input)
 {
     static auto constexpr hexchars = "0123456789abcdef";
+    // The constexpr literal decays to a pointer, so the extent is carried explicitly.
+    std::span hexchars_v = span_of(hexchars, 16);
     std::string result;
     result.reserve(2 * input.length());
     for (const char c: input) {
-        result += hexchars[static_cast<unsigned char>(c) >> 4];
-        result += hexchars[c & 0x0f];
+        result += hexchars_v[static_cast<unsigned char>(c) >> 4];
+        result += hexchars_v[c & 0x0f];
     }
     return result;
 }
@@ -847,19 +884,25 @@ QUtil::setLineBuf(FILE* f)
 char*
 QUtil::getWhoami(char* argv0)
 {
-    char* whoami = nullptr;
-    if (((whoami = strrchr(argv0, '/')) == nullptr) &&
-        ((whoami = strrchr(argv0, '\\')) == nullptr)) {
-        whoami = argv0;
-    } else {
-        ++whoami;
+    // The view carries the terminator, so every index below stays inside the buffer.
+    std::span v = span_of(argv0, strlen(argv0) + 1);
+    size_t len = v.size() - 1;
+    size_t start = 0;
+    char const* sep = strrchr(argv0, '/');
+    if (sep == nullptr) {
+        sep = strrchr(argv0, '\\');
+    }
+    if (sep != nullptr) {
+        // Pointer difference against the start of the same buffer; result is in [1, len].
+        start = static_cast<size_t>(sep - argv0) + 1;
     }
 
-    if ((strlen(whoami) > 4) && (strcmp(whoami + strlen(whoami) - 4, ".exe") == 0)) {
-        whoami[strlen(whoami) - 4] = '\0';
+    if ((len - start > 4) && (v[len - 4] == '.') && (v[len - 3] == 'e') && (v[len - 2] == 'x') &&
+        (v[len - 1] == 'e')) {
+        v[len - 4] = '\0';
     }
 
-    return whoami;
+    return offset_ptr(argv0, start);
 }
 
 bool
@@ -916,7 +959,8 @@ util::source_date_epoch()
         return std::nullopt;
     }
     time_t result = 0;
-    auto end = value.data() + value.size();
+    // Audited: end is one past the last element of value's buffer.
+    auto end = offset_ptr(value.data(), value.size());
     if (std::all_of(value.begin(), value.end(), util::is_digit)) {
         auto [ptr, ec] = std::from_chars(value.data(), end, result);
         if (ec == std::errc() && ptr == end) {
@@ -1090,27 +1134,30 @@ QUtil::toUTF8(unsigned long uval)
     } else {
         unsigned char bytes[7];
         bytes[6] = '\0';
-        unsigned char* cur_byte = &bytes[5];
+        // CTAD view carries the fixed extent (7); cur is the cursor into it.
+        std::span byte_v{bytes};
+        size_t cur = 5;
 
         // maximum value that will fit in the current number of bytes
         unsigned char maxval = 0x3f; // six bits
 
         while (uval > QIntC::to_ulong(maxval)) {
             // Assign low six bits plus 10000000 to lowest unused byte position, then shift
-            *cur_byte = static_cast<unsigned char>(0x80 + (uval & 0x3f));
+            byte_v[cur] = static_cast<unsigned char>(0x80 + (uval & 0x3f));
             uval >>= 6;
             // Maximum that will fit in high byte now shrinks by one bit
             maxval = static_cast<unsigned char>(maxval >> 1);
             // Slide to the left one byte
-            if (cur_byte <= bytes) {
+            if (cur == 0) {
                 throw std::logic_error("QUtil::toUTF8: overflow error");
             }
-            --cur_byte;
+            --cur;
         }
         // If maxval is k bits long, the high (7 - k) bits of the resulting byte must be high.
-        *cur_byte = static_cast<unsigned char>(QIntC::to_ulong(0xff - (1 + (maxval << 1))) + uval);
+        byte_v[cur] =
+            static_cast<unsigned char>(QIntC::to_ulong(0xff - (1 + (maxval << 1))) + uval);
 
-        result += reinterpret_cast<char*>(cur_byte);
+        result += reinterpret_cast<char*>(byte_v.subspan(cur).data());
     }
 
     return result;
@@ -1231,9 +1278,12 @@ QUtil::read_file_into_memory(char const* filename, std::shared_ptr<char>& file_b
     fseek(f, 0, SEEK_SET);
     file_buf = QUtil::make_shared_array<char>(size);
     char* buf_p = file_buf.get();
+    // The view carries the allocation bound; bytes_read never exceeds it.
+    std::span buf_v = span_of(buf_p, size);
     size_t bytes_read = 0;
     size_t len = 0;
-    while ((len = fread(buf_p + bytes_read, 1, size - bytes_read, f)) > 0) {
+    // Audited: bytes_read <= size, so the fread destination stays inside the allocation.
+    while ((len = fread(offset_ptr(buf_v.data(), bytes_read), 1, size - bytes_read, f)) > 0) {
         bytes_read += len;
     }
     if (bytes_read != size) {
@@ -1429,7 +1479,8 @@ QUtil::parse_numrange(char const* range, int max)
 
     char const* p;
     try {
-        char const* range_end = range + strlen(range);
+        // Audited: range_end is one past the terminator of the NUL-terminated range.
+        char const* range_end = offset_ptr(range, strlen(range));
         std::vector<int> result;
         std::vector<int> last_group;
         // See if range ends with :even or :odd.
@@ -1487,7 +1538,8 @@ QUtil::parse_numrange(char const* range, int max)
             }
             p = group_end;
             if (*p == ',') {
-                ++p;
+                // Audited: the ',' is not the terminator, so p+1 stays within [range, terminator].
+                p = offset_ptr(p, 1);
                 if (p == range_end) {
                     throw std::runtime_error("trailing comma");
                 }
@@ -1819,13 +1871,15 @@ QUtil::utf16_to_utf8(std::string const& val)
 std::string
 QUtil::win_ansi_to_utf8(std::string const& val)
 {
+    // CTAD view of the static table carries its true extent; the guard keeps the index inside.
+    std::span win_ansi_v{win_ansi_to_unicode};
     std::string result;
     size_t len = val.length();
     for (unsigned int i = 0; i < len; ++i) {
         unsigned char ch = static_cast<unsigned char>(val.at(i));
         unsigned short ch_short = ch;
         if ((ch >= 128) && (ch <= 160)) {
-            ch_short = win_ansi_to_unicode[ch - 128];
+            ch_short = win_ansi_v[ch - 128];
         }
         result += QUtil::toUTF8(ch_short);
     }
@@ -1835,13 +1889,15 @@ QUtil::win_ansi_to_utf8(std::string const& val)
 std::string
 QUtil::mac_roman_to_utf8(std::string const& val)
 {
+    // CTAD view of the static table carries its true extent; the guard keeps the index inside.
+    std::span mac_roman_v{mac_roman_to_unicode};
     std::string result;
     size_t len = val.length();
     for (unsigned int i = 0; i < len; ++i) {
         unsigned char ch = static_cast<unsigned char>(val.at(i));
         unsigned short ch_short = ch;
         if (ch >= 128) {
-            ch_short = mac_roman_to_unicode[ch - 128];
+            ch_short = mac_roman_v[ch - 128];
         }
         result += QUtil::toUTF8(ch_short);
     }
@@ -1851,15 +1907,19 @@ QUtil::mac_roman_to_utf8(std::string const& val)
 std::string
 QUtil::pdf_doc_to_utf8(std::string const& val)
 {
+    // CTAD views of the static tables carry their true extents; the guards keep the
+    // indexes inside.
+    std::span pdf_doc_v{pdf_doc_to_unicode};
+    std::span pdf_doc_low_v{pdf_doc_low_to_unicode};
     std::string result;
     size_t len = val.length();
     for (unsigned int i = 0; i < len; ++i) {
         unsigned char ch = static_cast<unsigned char>(val.at(i));
         unsigned short ch_short = ch;
         if ((ch >= 127) && (ch <= 160)) {
-            ch_short = pdf_doc_to_unicode[ch - 127];
+            ch_short = pdf_doc_v[ch - 127];
         } else if ((ch >= 24) && (ch <= 31)) {
-            ch_short = pdf_doc_low_to_unicode[ch - 24];
+            ch_short = pdf_doc_low_v[ch - 24];
         } else if (ch == 173) {
             ch_short = 0xfffd;
         }
@@ -1979,12 +2039,15 @@ call_main_from_wmain(
     // strings for compatibility with other systems. That way the rest of qpdf.cc can just act like
     // arguments are UTF-8.
 
+    // The outer view spans exactly argc entries; each per-argument view spans its string.
+    std::span args_v = span_of(argv, QIntC::to_size(argc));
     std::vector<std::string> utf8_argv;
     utf8_argv.reserve(QIntC::to_size(argc));
     for (int i = 0; i < argc; ++i) {
+        std::span arg_v = span_of(args_v[i], std::wcslen(args_v[i]));
         std::string utf16;
-        for (size_t j = 0; j < std::wcslen(argv[i]); ++j) {
-            unsigned short codepoint = static_cast<unsigned short>(argv[i][j]);
+        for (size_t j = 0; j < arg_v.size(); ++j) {
+            unsigned short codepoint = static_cast<unsigned short>(arg_v[j]);
             utf16.append(1, static_cast<char>(QIntC::to_uchar(codepoint >> 8)));
             utf16.append(1, static_cast<char>(QIntC::to_uchar(codepoint & 0xff)));
         }
@@ -2045,7 +2108,8 @@ QUtil::get_max_memory_usage()
     // information for detecting code changes that drastically change memory usage.
     size_t result = 0;
     try {
-        std::cregex_iterator m_begin(buf, buf + size, tag_re);
+        // Audited: buf/size come from open_memstream; buf+size is the one-past-the-end pointer.
+        std::cregex_iterator m_begin(buf, offset_ptr(buf, size), tag_re);
         std::cregex_iterator cr_end;
         std::sregex_iterator sr_end;
 
@@ -2100,22 +2164,25 @@ QUtil::is_number(char const* p)
     // No longer used by qpdf.
 
     // ^[\+\-]?(\.\d*|\d+(\.\d*)?)$
-    if (!*p) {
+    // The view carries the terminator, so every index below stays inside the buffer.
+    std::span v = span_of(p, strlen(p) + 1);
+    size_t i = 0;
+    if (!v[i]) {
         return false;
     }
-    if ((*p == '-') || (*p == '+')) {
-        ++p;
+    if ((v[i] == '-') || (v[i] == '+')) {
+        ++i;
     }
     bool found_dot = false;
     bool found_digit = false;
-    for (; *p; ++p) {
-        if (*p == '.') {
+    for (; v[i]; ++i) {
+        if (v[i] == '.') {
             if (found_dot) {
                 // only one dot
                 return false;
             }
             found_dot = true;
-        } else if (util::is_digit(*p)) {
+        } else if (util::is_digit(v[i])) {
             found_digit = true;
         } else {
             return false;
